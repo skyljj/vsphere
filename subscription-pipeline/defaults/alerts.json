@@ -1,0 +1,16 @@
+{  
+    "alerts": {
+        "public_ip": [
+            {
+                "alertname" : "alert-public_ip",
+                "criteria" : {
+                    "operation_name" : "Micosoft.Network/publicIPAddressed/write",
+                    "category": "Aministrative",
+                    "level": "Informational",
+                    "status": "Succeeded"
+                }
+            }
+        ]
+    }
+
+}

@@ -1,0 +1,49 @@
+locals {
+    additional_tags = {
+        "Created" = "terraform"
+        {% if env == "prod" %}
+            "Billing Environment" = "PROD"
+        {% else %}
+            "Billing Environment" = "NON-PROD"
+        {% endif %}
+
+    }
+    billing_tags = {
+        "Billing" = "shared"
+    }
+}
+
+{% for region in regions %}
+{% for sub in subs_full%}
+module "rg_{{ sub.identifier }}_{{ region }}" {
+    source = "/home/ubuntu/ms/terraform/tf-rg"
+    location = "{{ region }}"
+    eonid = "72372"
+    name = "system"
+    sub_id = "{{ sub.id }}"
+    additional_tags = local.additional_tags
+}
+{% endfor %}
+{% endfor %}
+
+
+{% for sub in subs_full%}
+module "rg_{{ sub.identifier }}_{{ ms_tenants[tenant].infra_region }}-alerts" {
+    source = "/home/ubuntu/ms/terraform/tf-rg"
+    location = "{{ ms_tenants[tenant].infra_region }}"
+    eonid = "72372"
+    name = "systemalerts"
+    sub_id = "{{ sub.id }}"
+    additional_tags = local.additional_tags
+}
+{% endfor %}
+
+
+module "rg_csc" {
+    source = "/home/ubuntu/ms/terraform/tf-rg"
+    location = "{{ ms_tenants[tenant].infra_region }}"
+    eonid = "72372"
+    name = "systemcsc"
+    sub_id = "{{ subs_full[0].id }}"
+    additional_tags = local.additional_tags
+}

@@ -1,0 +1,25 @@
+{
+    "ms_tenants":{
+        "msdev": {
+            "uuid": "b744f093-d5e3-4eca-89cc-03530a974bf2",
+            "nonprod":{
+                "client_id": "e4f5121b-a6f5-43bd-be23-4713a26e5960",
+                "client_secret": "725k6~Ea-zEI~EWyypg4TK_Cp3Gu2rQ22-"
+            },
+        "infra_region": "chinaeast2",
+        "log_workspaceresourceid": "/subscriptions/b10f5d2e-9b8e-48db-a411-3fee79a5a095/resourcegroups/test-hub/providers/microsoft.operationalinsights/workspaces/central-cne2-law",
+        "log_sub_categories_log": [
+            "Administrative",
+            "Security",
+            "ServiceHealth",
+            "Alert",
+            "Policy",
+            "ResourceHealth"
+        ]
+
+        }
+    },
+    "parent_mgmt_group": {
+        "msdev": "LZ-TEMP-ROOT"
+    }
+}

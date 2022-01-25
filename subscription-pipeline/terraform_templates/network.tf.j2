@@ -1,0 +1,111 @@
+{% for sub in subs_full if sub.spokes is defined %}
+{% for spoke in sub.spokes %}
+module "spoke_{{ sub.identifier }}_{{ spoke.identifier }}" {
+    source = "/home/ubuntu/ms/terraform/tf-network"
+    providers = {
+        azurerm = azurerm._{{sub.identifier}}
+        azurerm.hub = azurerm.{{ infra_env_mapping[env] }}-{{ spoke.region }}
+    }
+    depends_on = [
+        module.rg_{{ sub.identifier}}_{{spoke.region}},
+        {% if spoke.subnets is defined %}
+        {% for subnet in spoke.subnets %}
+        {% if subnet.profile != 'unmanaged' %}
+            module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}.rt_id,
+            module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}.nsg_id,
+        {% else %}
+            module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}_{{subnet.name}}.rt_id,
+            module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}_{{subnet.name}}.nsg_id,
+        {% endif %}
+        {% endfor %}
+        {% endif %}
+    ]
+    identifier = "{{ spoke.identifier }}"
+    sub_name = "{{ sub.identifier }}"
+    region = "{{ spoke.region }}"
+    tags = local.billing_tags
+    vnet_address_space = {{ spoke.address_range | regex_replace('\'','\"')}}
+    hub_vnet = {{ hub[tenant][infra_env_mapping[env]][spoke.region] | regex_replace('\'','\"') }}
+    regionshortcode = "{{ region_code[spoke.region] }}"
+{% if spoke.use_azure_dns is defined and spoke.use_azure_dns == true %}
+    dns_servers = []
+{% elif dns_hub[tenant][infra_env_mapping[env]] is defined %}
+    dns_servers = {{dns_hub[tenant][infra_env_mapping[env]] | json_query('*.ip') | unique | to_json }}
+{% endif %}
+{% if spoke.subnets is defined %}
+    subnets = [
+    {%for subnet in spoke.subnets %}
+        {
+            name = "{{subnet.name}}"
+            cidr_block = "{{subnet.cidr_block}}"
+            {% if subnet.profile != 'unmanaged' %}
+            rt_id = module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}.rt_id
+            nsg_id = module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}.nsg_id
+            {% else %}
+            module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}_{{subnet.name}}.rt_id
+            module.nw_profile_{{ sub.identifier}}_{{spoke.region}}_{{ subnet.profile }}_{{subnet.name}}.nsg_id
+            {% endif %}
+            {% if subnet.use_privateendpoint is defined %}
+            use_privateendpoint = {{ subnet.use_privateendpoint | lower }}
+            {% else %}
+            use_privateendpoint = false
+            {% endif %}
+            {% if subnet.use_privatelink is defined %}
+            use_privatelink = {{ subnet.use_privatelink | lower }}
+            {% else %}
+            use_privatelink = false
+            {% endif %}
+            {% if subnet.delegation is defined %}
+            delegation = {
+                name = "{{subnet.delegation.name}}"
+                service= "{{subnet.delegation.service}}"
+            }
+            {% else %}
+            delegation = null
+            {% endif %}
+            {% if enable_serviceEndpoints is defined and enable_serviceEndpoints == true %}
+                service_endpoints = {{ subnet.service_endpoints | default([
+                    "Microsoft.ContainerRegistry",
+                    "Microsoft.EventHub",
+                    "Microsoft.Sql",
+                    "Microsoft.Storage",
+                    "Microsoft.KeyVault",
+                    "Microsoft.AzureActiveDirectory",
+                    "Microsoft.ServiceBus",
+                    "Microsoft.Web"]) |
+                    to_json }}
+            {% else %}
+                service_endpoints = {{ subnet.service_endpoints | default([]) | to_json }}
+            {% endif %}
+        },
+    {% endfor %}
+    ]
+{% endif %}
+}
+{% endfor %}
+{% endfor %}
+
+
+
+
+
+# Create RT and NSG
+{% for sub in subs_full %}
+{% for region in regions %}
+{% for profile in network_profiles %}
+
+{% if profile != 'unmanaged' %}
+module "nw_profile_{{ sub.identifier }}_{{ region }}_{{ profile }}"{
+    source = "./network_profiles/{{ profile }}"
+    providers = {
+        azurerm = azurerm._{{sub.identifier}}
+    }
+    resource_group_name = module.rg_{{sub.identifier}}_{{region}}.name
+    region = "{{ region }}"
+    firewall = {{ hub[tenant][infra_env_mapping[env]][region] | regex_replace('\'','\"')}}
+    tags = local.billing_tags
+}
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% endfor %}

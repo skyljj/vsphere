@@ -1,0 +1,29 @@
+- name: filter test
+  hosts: localhost
+  tasks:
+  
+  # Map Filter only selective attributes from list of objects [{},{}]
+  - name: Select and Extract only the cities
+    set_fact:
+      name: "{{ item | combine({'id':item.id,'name':item.identifier}) }}"
+    with_items: "{{ subscriptions }}"
+    register: subs_full 
+
+
+  - set_fact: 
+      subs_full: "{{ subs_full.results | map(attribute='ansible_facts.name')| list}}"
+
+  - debug:
+      msg: "{{ item.id }}"
+    with_items: "{{subs_full}}"
+
+  - name: debug2
+    set_fact:
+      name: "{{ item.identifier }}"
+    with_items: "{{ subscriptions }}"
+    register: sub_full
+
+
+  - debug:
+      msg="{{ sub_full.results | map(attribute='ansible_facts.name')| list}}"
+

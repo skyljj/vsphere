@@ -1,0 +1,14 @@
+---
+- name: Azure
+  hosts: localhost
+  connection: local
+  tasks:
+  - name: Create
+    azure_rm_resourcegroup:
+      name: "test-ansible"
+      location: "chinaeast2"
+      client_id: "e4f5121b-a6f5-43bd-be23-4713a26e5960"
+      secret: "725k6~Ea-zEI~EWyypg4TK_Cp3Gu2rQ22-"
+      subscription_id: "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
+      tenant: "b744f093-d5e3-4eca-89cc-03530a974bf2"
+      cloud_environment: "AzureChinaCloud"

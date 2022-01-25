@@ -1,0 +1,84 @@
+---
+
+- block:
+  - name: Terraform init
+    command:
+      argv:
+        - terraform
+        - init
+        - -input=false
+        - -no-color
+        - -force-copy
+      chdir: "test/tf"
+
+  - name: Terraform plan
+    command: 
+      argv:
+        - terraform
+        - plan
+        - -input=false
+        - -no-color
+        - -out
+        - "/home/ubuntu/ms/subscription-pipeline/test/tf/plan"
+      chdir: "test/tf"
+    register: planres
+    failed_when: planres.rc ==1 or planres.rc > 2
+    changed_when: false
+    
+  - block:
+    - name: terraform apply
+      command:
+        argv:
+          - terraform
+          - apply
+          - -auto-approve
+          - -input=false
+          - -no-color
+          - "/home/ubuntu/ms/subscription-pipeline/test/tf/plan"
+        chdir: "test/tf"
+      register: applyres
+
+    rescue:
+      - block:
+        - name: Store apply error
+          copy:
+            content: "{{applyres.stdout}}"
+            dest: "/var/tmp/log/tf_apply.stdout"
+            force: true
+            mode: '0660'
+        - copy:
+            content: "{{applyres.stderr}}"
+            dest: "/var/tmp/log/tf_apply.stderr"
+            force: true
+            mode: '0660'
+
+      - debug:
+          msg:
+            - "** Terraform apply - errors detected  **"
+            - "** Error Details:                     **"
+
+      - debug:
+          var: planres.stderr_lines
+        failed_when: true
+      
+    when: planres.rc ==0 or (planres.rc > 2 and doapply)
+
+
+  - block:
+    - name: Read plan
+      command:
+        argv:
+          - terraform
+          - show
+          - -no-color
+          - "test/tf/plan"
+      register: showplan
+
+    - debug:
+        msg:
+            - "** Terraform plan - errors detected  **"
+            - "** plan Details:                     **"
+    - debug:
+        var: showplan.stdout_lines
+    
+    when: planres.rc == 2 and not doapply

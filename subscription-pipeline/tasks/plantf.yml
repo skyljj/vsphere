@@ -1,0 +1,51 @@
+---
+
+- block:
+  - name: Terraform init
+    command:
+      argv:
+        - terraform
+        - init
+        - -input=false
+        - -no-color
+        - -force-copy
+      chdir: "test/tf"
+
+  - block:
+    - name: Terraform plan
+      command: 
+        argv:
+          - terraform
+          - plan
+          - -input=false
+          - -no-color
+        chdir: "test/tf"
+      register: planres
+      failed_when: planres.rc ==1 or planres.rc > 2
+      changed_when: false
+
+    rescue:
+      - block:
+        - name: store plan errors
+          copy:
+            content: "{{planres.stdout}}"
+            dest: "/var/tmp/log/tf_plan.stdout"
+            force: true
+            mode: '0660'
+        - copy:
+            content: "{{planres.stderr}}"
+            dest: "/var/tmp/log/tf_plan.stderr"
+            force: true
+            mode: '0660'
+      
+      - debug:
+          var: planres.stderr_lines
+        failed_when: true
+
+  - block:
+      - debug:
+          var: planres.stdout_lines
+
+      - debug:
+          msg:
+            - "** RERUN WITH '-a doapply=true tf_action=apply to apply changes'   **"

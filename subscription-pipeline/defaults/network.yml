@@ -1,0 +1,28 @@
+infra_env_mapping:
+  dev: nonprod
+
+region_code:
+  chinaeast2: cne2
+  chinaeast: cne
+
+hub:
+  msdev:
+    nonprod:
+      chinaeast2:
+        name: "firewall-vnet"
+        id: "/subscriptions/b10f5d2e-9b8e-48db-a411-3fee79a5a095/resourceGroups/test-hub/providers/Microsoft.Network/virtualNetworks/firewall-vnet"
+        rg_name: "test-hub"
+        sub_id: "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
+        next_hop_ip: "10.0.0.1"
+      chinaeast:
+        name: "firewall-vnet"
+        id: "/subscriptions/b10f5d2e-9b8e-48db-a411-3fee79a5a095/resourceGroups/test-hub/providers/Microsoft.Network/virtualNetworks/firewall-vnet"
+        rg_name: "test-hub"
+        sub_id: "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
+        next_hop_ip: "10.0.0.1"
+
+dns_hub:
+  msdev:
+    nonprod:
+      chinaeast2:
+        ip: "10.0.0.10"

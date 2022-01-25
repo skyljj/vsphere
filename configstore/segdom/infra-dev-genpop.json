@@ -1,0 +1,52 @@
+{
+    "tenant": "msdev",
+    "segdom_name": "infra-dev-genpop",
+    "discriminators": {
+        "env": "dev",
+        "lob": "infra",
+        "ring": "genpop"
+    },
+    "regions": [
+        "chinaeast",
+        "chinaeast2"
+    ],
+    "subscriptions": [
+        {
+            "identifier": "PCTS",
+            "id": "b10f5d2e-9b8e-48db-a411-3fee79a5a095",
+            "spokes": [
+                {
+                    "identifier": "core-infra-01",
+                    "region": "chinaeast2",
+                    "use_azure_dns": true,
+                    "address_range": [
+                        "192.168.0.0/24"
+                    ],
+                    "subnets": [
+                        {
+                            "name": "subnet01",
+                            "cidr_block": "192.168.0.0/25",
+                            "profile": "sharedinfra_dns"
+                        },
+                        {
+                            "name": "subnet02",
+                            "cidr_block": "192.168.0.128/25",
+                            "profile": "sharedinfra_dns"
+                        }
+
+                    ]               
+                }
+            ]
+        }
+    ],
+    "services": [
+        "Key Vault",
+        "Storage"
+    ],
+    "policy_profiles": [
+
+    ],
+    "exclusions":{
+
+    }
+}

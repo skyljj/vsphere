@@ -1,0 +1,19 @@
+provider "azurerm" {
+    features {}
+}
+
+{% for sub in subs_full%}
+provider "azurerm" {
+    alias = "_{{sub.identifier}}"
+    features {}
+    subscription_id = "{{ sub.id.split('/')[-1] }}"
+}
+{% endfor %}
+
+{% for region in  regions %}
+provider "azurerm" {
+    alias = "{{ infra_env_mapping[env] }}-{{ region }}"
+    features {}
+    subscription_id = "{{ hub[tenant][infra_env_mapping[env]][region].sub_id }}"
+}
+{% endfor %}

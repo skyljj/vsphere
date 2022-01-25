@@ -1,0 +1,22 @@
+---
+
+- name: Render Terraform Templates
+  template:
+    src: "{{ item }}"
+    dest: "test/tf/{{ item | basename | regex_replace('.j2', '') }}"
+  with_fileglob:
+    - "terraform_templates/*.tf.j2"
+
+- name: Terraform fmt
+  command:
+    argv:
+      - terraform
+      - fmt
+      - -list=false
+    chdir: "test/tf"
+
+- name: Copy terraform modules
+  copy:
+    src: "network_profiles/{{ item }}"
+    dest: "test/tf/network_profiles/"
+  loop: "{{ network_profiles }}"

@@ -1,0 +1,89 @@
+---
+- hosts: localhost
+  tasks:
+  - name: Include Config
+    include_vars:
+      dir: defaults
+      extensions:
+        - yml
+        - yaml
+        - json
+
+  - name: Setting variables 
+    block:
+    - set_fact:
+        env: "{{ discriminators.env }}"
+
+    - name: Parent Management Group
+      set_fact:
+        parent_id: "{{ parent_mgmt_group[tenant] }}"
+
+    - name: Set EA account variable
+      set_fact:
+        ea_spn: "{{ ms_tenants[tenant][infra_env_mapping[env]] }}"
+
+  - name: Define RT and NSG
+    set_fact:
+      network_profiles: "{{ subscriptions | json_query('[].spokes[].subnets[].profile') | unique }}"
+    
+  # - name: Create Subscriptions
+  #   subscription:
+  #     ClientID: "{{ ea_spn['client_id'] }}"
+  #     ClientSecret: "{{ ea_spn['client_secret'] }}"
+  #     TenantID: "{{ ms_tenants[tenant]['uuid'] }}"
+  #     EAAccount: "{{ ea_spn['eaacc_id'] }}"
+  #     Name: "{{ segdom_name }}-{{ item.identifier }}"
+  #   with_items: "{{ subscriptions }}"
+  #   register: sub_result
+
+  # - set_fact:
+  #     sub_new: "{{ item.item | combine({'id':item.msg,'name': segdom_name + '-' + item.item.identifier }) }}"
+  #   with_items: "{{ sub_result.results }}"
+  #   register: sub_full
+
+  # - set_fact:
+  #     subs_full: "{{ subs_full.results | map(attribute='ansible_facts.sub_new') | list }}"
+
+  - name: set sub
+    set_fact:
+      name: "{{ item | combine({'id':item.id,'name':item.identifier}) }}"
+    with_items: "{{ subscriptions }}"
+    register: subs_full
+
+  - set_fact:
+      subs_full: "{{ subs_full.results | map(attribute='ansible_facts.name') | list }}"
+
+  
+  - name: Terraform Block
+    block:
+      # - name: Check TF version configuration
+      #   set_fact:
+      #     terraform_version: "0.13"
+      #   when: terraform_version is not defined
+
+      - name: Terraform Setup
+        include: tasks/setuptf.yml
+
+      - name: Terraform Plan
+        include: tasks/plantf.yml
+        when: tf_action|lower == "plan"
+
+      - name: Terraform Apply
+        include: tasks/planandapplytf.yml
+        when: tf_action|lower == "apply"
+    
+    when: tf_action != none
+    environment:
+      ARM_CLIENT_ID: "{{ ea_spn['client_id'] }}"
+      ARM_CLIENT_SECRET: "{{ ea_spn['client_secret'] }}"
+      ARM_ENVIRONMENT: "china"
+      ARM_SUBSCRIPTION_ID: "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
+      ARM_TENANT_ID: "{{ ms_tenants[tenant]['uuid'] }}"
+      # ARM_CLIENT_ID: "e4f5121b-a6f5-43bd-be23-4713a26e5960"
+      # ARM_CLIENT_SECRET: "725k6~Ea-zEI~EWyypg4TK_Cp3Gu2rQ22-"
+      # ARM_ENVIRONMENT: "china"
+      # ARM_SUBSCRIPTION_ID: "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
+      # ARM_TENANT_ID: "b744f093-d5e3-4eca-89cc-03530a974bf2"
+      TF_LOG: ERROR
+      TF_LOG_PATH: "/var/tmp/log/tf.log" 
+

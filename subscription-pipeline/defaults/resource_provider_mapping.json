@@ -1,0 +1,12 @@
+{
+    "service_whitelisting": {
+        "ref" : ""
+    },
+    "resource_provider_mapping": {
+        "Core" :[
+            "Microsoft.Automation",
+            "Microsoft.Portal",
+            "Microsoft.Network"
+        ]
+    }
+}

@@ -1,0 +1,54 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "variables": {
+        "location": "[resourceGroup().location]",
+        "apiVersion": "2020-05-01"
+    },
+    "resources": [
+%{ for index, subnet in subnets ~}
+        {
+            "type": "Microsoft.Network/virtualNetworks/subnets",
+            "apiVersion": "[variables('apiVersion')]",
+            "name": "${vnet_name}/${subnet.name}",
+            "properties": {
+                    "addressPrefix": "${subnet.cidr_block}",
+                    "networkSecurityGroup": { "id": "${subnet.nsg_id}" },
+                    "routeTable": { "id": "${subnet.rt_id}" }%{ if length("${subnet.service_endpoints}") > 0 },
+                    "serviceEndpoints": [
+%{ for j, service in "${subnet.service_endpoints}" ~}
+                        { "service": "${service}" }%{ if j != length("${subnet.service_endpoints}")-1 },%{ endif }
+%{ endfor ~}
+                    ]%{ endif }
+                    %{ if subnet.delegation != null }
+                    ,"delegations": [
+                        {  "name": "${subnet.delegation.name}",
+                           "properties": { "serviceName": "${subnet.delegation.service}" }
+                        }
+                    ]%{ endif}
+                    %{ if subnet.use_privateendpoint == true }
+                        ,"privateEndpointNetworkPolicies": "Disabled"
+                    %{ else }
+                        ,"privateEndpointNetworkPolicies": "Enabled"
+                    %{ endif }
+                    %{ if subnet.use_privatelink == true }
+                        ,"privateLinkServiceNetworkPolicies": "Disabled"
+                    %{ else }
+                        ,"privateEndpointNetworkPolicies": "Enabled"
+                    %{ endif }
+            }%{ if index != 0 }
+            , "dependsOn" : [
+                    "${subnets[ index -1 ].name}"
+            ]%{ endif }
+        }%{ if index != length(subnets)-1 },%{ endif }
+%{ endfor ~}
+    ],
+    "outputs" : {
+%{ for k, subnet in subnets ~}
+        "${subnet.name}" : {
+            "type": "string" , 
+            "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', '${vnet_name}','${subnet.name}')]"
+        }%{ if k != length(subnets)-1 },%{ endif }
+%{ endfor ~}
+    }
+}
