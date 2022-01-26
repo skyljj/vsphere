@@ -1,0 +1,58 @@
+{
+    "allowedVMImageOffers": {
+        "type": "Array",
+        "metadata": {
+            "description": "allow vm image offers",
+            "displayName": "allow vm image offers"
+        }
+    },
+    "allowedVMImagePublishers": {
+        "type": "Array",
+        "metadata": {
+            "description": "allow vm image Publishers",
+            "displayName": "allow vm image Publishers"
+        }
+    },    
+    "allowedVMImageVersions": {
+        "type": "Array",
+        "metadata": {
+            "description": "allow vm image Versions",
+            "displayName": "allow vm image Versions"
+        }
+    },    
+    "allowedManagedImageOffers": {
+        "type": "Array",
+        "metadata": {
+            "description": "allow managed image offers",
+            "displayName": "allow managed image offers"
+        }
+    },    
+    "allowedManagedImagePublishers": {
+        "type": "Array",
+        "metadata": {
+            "description": "allow managed image Publishers",
+            "displayName": "allow managed image Publishers"
+        }
+    },
+    "allowedVMImageId": {
+        "type": "Array",
+        "metadata": {
+            "description": "allow managed image id",
+            "displayName": "allow managed image id"
+        },
+        "defaultValue": ""
+    },
+    "effect": {
+        "type": "String",
+        "metadata": {
+            "description": "effect",
+            "displayName": "Enable or disable the execution of policy"
+        },
+        "allowedValue": [
+            "Deny",
+            "Audit",
+            "Disabled"
+        ],
+        "defaultValue": "Deny"
+    }
+}

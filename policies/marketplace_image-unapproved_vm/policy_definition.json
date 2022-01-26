@@ -1,0 +1,55 @@
+{
+	"if": {
+		"allOf": [
+			{
+				"field": "type",
+				"in": [
+                    "Microsoft.Compute/VirtualMachineScaleSets",
+                    "Microsoft.Compute/VirtualMachines"
+                ]
+			},
+			{
+				"not": {
+                    "anyof": [
+                        {
+                            "allof": [
+                                {
+                                    "field": "Microsoft.Compute/imagePublisher",
+                                    "in": "[parameters('allowedVMImagePublishers')]"
+                                },
+                                {
+                                    "field": "Microsoft.Compute/imageOffer",
+                                    "in": "[parameters('allowedVMImageOffers')]"
+                                },
+                                {
+                                    "field": "Microsoft.Compute/imageVersion",
+                                    "in": "[parameters('allowedVMImageVersions')]"
+                                }
+                            ]
+                        },
+                        {
+                            "allof": [
+                                {
+                                    "field": "Microsoft.Compute/imagePublisher",
+                                    "in": "[parameters('allowedManagedImagePublishers')]"
+                                },
+                                {
+                                    "field": "Microsoft.Compute/imageOffer",
+                                    "in": "[parameters('allowedManagedImageOffers')]"
+                                }
+                            ]
+                        },
+                        {
+                            "field": "Microsoft.Compute/imageId",
+                            "like": "[parameters('allowedVMImageId')]"
+                        }
+                    ]
+
+				}
+			}
+		]
+	},
+	"then": {
+		"effect": "[parameters('effect')]"
+	}
+}

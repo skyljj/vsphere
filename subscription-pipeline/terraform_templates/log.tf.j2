@@ -1,0 +1,66 @@
+# Create RT and NSG
+{% for sub in subs_full %}
+
+resource "azurerm_monitor_diagnostic_setting" "logworkspace_sub_{{sub.identifier}}" {
+    lifecycle {
+      ignore_changes = [
+          log_analytics_destination_type,
+          log,
+      ]
+    }
+    provider = azurerm._{{sub.identifier}}
+    name               = "{{sub.identifier}}-logworkspace-sub"
+    target_resource_id = "/subscriptions/{{sub.id}}"
+    log_analytics_workspace_id = "{{ ms_tenants[tenant].log_workspaceresourceid }}"
+
+{% for logtype in ms_tenants[tenant].log_sub_categories_log %}
+    log {
+        category = "{{logtype}}"
+
+        retention_policy {
+        enabled = false
+        }
+    }
+{% endfor %}
+}
+
+{% if sub.spokes is defined %}
+{% for spoke in sub.spokes %}
+data "azurerm_monitor_diagnostic_categories" "vnet_cat_{{sub.identifier}}_{{spoke.identifier}}" {
+    provider = azurerm._{{sub.identifier}}
+    resource_id = module.spoke_{{sub.identifier}}_{{spoke.identifier}}.vnet_id
+}
+
+resource "azurerm_monitor_diagnostic_setting" "logworkspace_{{sub.identifier}}_{{spoke.identifier}}" {
+    lifecycle {
+      ignore_changes = [
+          log_analytics_destination_type,
+      ]
+    }
+    provider = azurerm._{{sub.identifier}}
+    name               = "{{sub.identifier}}-logworkspace-{{spoke.identifier}}"
+    target_resource_id = module.spoke_{{sub.identifier}}_{{spoke.identifier}}.vnet_id
+    log_analytics_workspace_id = "{{ ms_tenants[tenant].log_workspaceresourceid }}"
+
+    dynamic "log" {
+        for_each = data.azurerm_monitor_diagnostic_categories.vnet_cat_{{sub.identifier}}_{{spoke.identifier}}.logs
+        content {
+            category=log.value
+
+            retention_policy {
+                enabled = false
+            }
+        }
+    }
+
+    metric {
+        category = "AllMetrics"
+        enabled = true
+        retention_policy {
+                enabled = false
+        }
+    }
+}
+{% endfor %}
+{% endif %}
+{% endfor %}

@@ -41,10 +41,11 @@
     ],
     "services": [
         "Key Vault",
-        "Storage"
+        "Storage",
+        "Azure Kubernetes Service (AKS)"
     ],
     "policy_profiles": [
-
+        "baseline_0.3"
     ],
     "exclusions":{
 

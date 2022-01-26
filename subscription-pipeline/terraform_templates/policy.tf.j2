@@ -1,0 +1,18 @@
+{% for policy_profile in policy_profiles %}
+{% for control in lookup('vars',policy_profile) %}
+{% for name,value in control.items() %}
+
+{% set exclusionlist = [] %}
+{% if name in exclusions %}
+{% for item in exclusions[name] %}
+{{ exclusionlist.append(item['scope']) }}
+{% endfor %}
+{% endif %}
+
+module "{{name}}" {
+
+}
+
+{% endfor %}
+{% endfor %}
+{% endfor %}

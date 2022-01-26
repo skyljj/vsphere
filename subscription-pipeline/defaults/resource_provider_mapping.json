@@ -7,6 +7,19 @@
             "Microsoft.Automation",
             "Microsoft.Portal",
             "Microsoft.Network"
+        ],
+        "Key Vault" :[
+            "Microsoft.KeyVault"
+        ],
+        "Storage": [
+            "Microsoft.Storage",
+            "Microsoft.StorageSync"
+        ],
+        "Azure Kubernetes Service (AKS)": [
+            "Microsoft.ContainerService",
+            "Microsoft.Kubernetes",
+            "Microsoft.KubernetesConfiguration",
+            "Microsoft.Compute"
         ]
     }
 }
