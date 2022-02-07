@@ -63,7 +63,7 @@ resource "azurerm_policy_assignment" "deny_unapproved_img" {
     }
   )
 
-  not_scope = var.exceptions
+  not_scopes = var.exceptions
 
   timeouts {
     create = "10m"

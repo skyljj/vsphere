@@ -2,6 +2,7 @@
 {% for control in lookup('vars',policy_profile) %}
 {% for name,value in control.items() %}
 
+
 {% set exclusionlist = [] %}
 {% if name in exclusions %}
 {% for item in exclusions[name] %}
@@ -10,8 +11,16 @@
 {% endif %}
 
 module "{{name}}" {
+    source = "{{value.ref}}"
+    management_group_name = "{{subs_full[0].id}}"
+    {% if values.parameters is defined %}{% for parameter,argument in values.parameters.items() %}
+    {{parameter}} = {{ argument | to_json | regex_replace('\'','\"') }}
+    {% endfor %}{% endif %}
+
+    exceptions = {{ exclusionlist | default([])|regex_replace('\'','\"') }}
 
 }
+
 
 {% endfor %}
 {% endfor %}

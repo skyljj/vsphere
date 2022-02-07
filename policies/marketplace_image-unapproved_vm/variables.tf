@@ -1,8 +1,3 @@
-variable "location" {
-  type        = string
-}
-
-
 variable "management_group_name" {
   type        = string
 }
@@ -59,5 +54,5 @@ variable "fake_depends_on" {
 
 variable "effect" {
   type = string
-  default = "Deny"
+  default = "Audit"
 }
