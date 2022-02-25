@@ -25,6 +25,16 @@
   - name: Define RT and NSG
     set_fact:
       network_profiles: "{{ subscriptions | json_query('[].spokes[].subnets[].profile') | unique }}"
+
+  # - name: Create_spn
+  #   create_spn_rf:
+  #     tenant: "{{ tenant }}"
+  #     segdom_name: "{{ segdom_name }}"
+  #     env: "{{ env }}"
+  #     credentials_type: "certificate"
+  #     owner_email: "xxx.com"
+  #     use_sptool: true
+  #   register: segdom_spn
     
   # - name: Create Subscriptions
   #   subscription:

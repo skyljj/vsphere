@@ -1,0 +1,15 @@
+- block:
+  - name: set aa connection body
+    set_fact:
+      aaconnbody: "{\"name\": \"{{ aa_spn_name }}\"}"
+  - copy: content="{{ aaconnbody }}" dest="{{workdir}}/tf/{{segdom_name}}-aaconnection.json"
+  - debug:
+      var: aaconnbody
+      verbosity: 1
+  
+  - name: AZ CLI - login
+    shell: az login --service-pricipal
+    register: az_login
+  
+  - name: AZ CLI - create connection
+    shell: az rest -uri https://management.azure.com/xxx --method put --headers Content-Type=application/json" --body @{{workdir}}/tf/{{segdom_name}}-aaconnection.json
