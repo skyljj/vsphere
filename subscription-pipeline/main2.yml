@@ -1,0 +1,68 @@
+---
+- hosts: localhost
+  tasks:
+  - name: Include Config
+    include_vars:
+      dir: defaults
+      extensions:
+        - yml
+        - yaml
+        - json
+
+  - name: Setting variables 
+    block:
+    - set_fact:
+        env: "{{ discriminators.env }}"
+
+    - name: Parent Management Group
+      set_fact:
+        parent_id: "{{ parent_mgmt_group[tenant] }}"
+
+    - name: Set EA account variable
+      set_fact:
+        ea_spn: "{{ ms_tenants[tenant][infra_env_mapping[env]] }}"
+
+  - name: Define RT and NSG
+    set_fact:
+      network_profiles: "{{ subscriptions | json_query('[].spokes[].subnets[].profile') | unique }}"
+
+  # - name: Create_spn
+  #   create_spn_rf:
+  #     tenant: "{{ tenant }}"
+  #     segdom_name: "{{ segdom_name }}"
+  #     env: "{{ env }}"
+  #     credentials_type: "certificate"
+  #     owner_email: "xxx.com"
+  #     use_sptool: true
+  #   register: segdom_spn
+    
+  # - name: Create Subscriptions
+  #   subscription:
+  #     ClientID: "{{ ea_spn['client_id'] }}"
+  #     ClientSecret: "{{ ea_spn['client_secret'] }}"
+  #     TenantID: "{{ ms_tenants[tenant]['uuid'] }}"
+  #     EAAccount: "{{ ea_spn['eaacc_id'] }}"
+  #     Name: "{{ segdom_name }}-{{ item.identifier }}"
+  #   with_items: "{{ subscriptions }}"
+  #   register: sub_result
+
+  # - set_fact:
+  #     sub_new: "{{ item.item | combine({'id':item.msg,'name': segdom_name + '-' + item.item.identifier }) }}"
+  #   with_items: "{{ sub_result.results }}"
+  #   register: sub_full
+
+  # - set_fact:
+  #     subs_full: "{{ subs_full.results | map(attribute='ansible_facts.sub_new') | list }}"
+
+  - name: set sub
+    set_fact:
+      name: "{{ item | combine({'id':item.id,'name':item.identifier}) }}"
+    with_items: "{{ subscriptions }}"
+    register: subs_full
+
+  - set_fact:
+      subs_full: "{{ subs_full.results | map(attribute='ansible_facts.name') | list }}"
+
+  - name: get all vars
+    debug: var=vars
+

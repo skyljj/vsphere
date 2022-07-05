@@ -84,6 +84,10 @@
       - name: Terraform Apply
         include: tasks/planandapplytf.yml
         when: tf_action|lower == "apply"
+
+      - name: Terraform Destroy
+        include: tasks/destroytf.yml
+        when: tf_action|lower == "destroy"
     
     when: tf_action != none
     environment:
@@ -98,5 +102,5 @@
       # ARM_SUBSCRIPTION_ID: "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
       # ARM_TENANT_ID: "b744f093-d5e3-4eca-89cc-03530a974bf2"
       TF_LOG: ERROR
-      TF_LOG_PATH: "/Users/skyljj/Documents/code/ms/subscription-pipeline/test/tf.log"
+      TF_LOG_PATH: "/Users/skyljj/Documents/code/ms/subscription-pipeline/test/tf/tf.log"
 

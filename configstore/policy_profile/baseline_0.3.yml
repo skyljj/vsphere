@@ -4,4 +4,4 @@ baseline_0.3:
     ref: /Users/skyljj/Documents/code/ms/policies/marketplace_image-unapproved_vm
     parameters:
       allowedManagedImagePublishers: ["microsoft-aks"]
-      allowedManagedImageoffers: ["aks"]
+      allowedManagedImageOffers: ["aks"]

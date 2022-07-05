@@ -1,0 +1,38 @@
+---
+
+- block:
+  - name: Terraform init
+    command:
+      argv:
+        - terraform
+        - init
+        - -input=false
+        - -no-color
+      chdir: "test/tf"
+    
+  - block:
+    - name: terraform destroy
+      command:
+        argv:
+          - terraform
+          - destroy
+          - -auto-approve
+          - -input=false
+          - -no-color
+        chdir: "test/tf"
+      register: destroyres
+
+    rescue:
+      - block:
+        - name: Store apply error
+          copy:
+            content: "{{destroyres.stdout}}"
+            dest: "test/tf/log/tf_apply.stdout"
+            force: true
+            mode: '0660'
+        - copy:
+            content: "{{applyres.stderr}}"
+            dest: "test/tf/log/tf_apply.stderr"
+            force: true
+            mode: '0660'
+      

@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/bin/bash
 
 #set -e
 #set -x
@@ -46,14 +46,12 @@ POLICY_PROFILES=`jq -r '.policy_profiles[]' $CONFIG_FILE`
 
 PROFILE_TO_LOAD=""
 for profile in "$POLICY_PROFILES";do
-   echo "$profile"
-  [ -r /Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.json ] && PROFILE_TO_LOAD+="-e @/Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.json"
-  [ -r /Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.yml ] && PROFILE_TO_LOAD+="-e @/Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.yml"
+  [ -r ../configstore/policy_profile/$profile.json ] && PROFILE_TO_LOAD+="-e @../configstore/policy_profile/$profile.json"
+  [ -r ../configstore/policy_profile/$profile.yml ] && PROFILE_TO_LOAD+="-e @../configstore/policy_profile/$profile.yml"
 done
 
-echo "$PROFILE_TO_LOAD"
-
-ansible-playbook main.yml -e "@$CONFIG_FILE" $PROFILE_TO_LOAD -e "tf_action=$ACTION" -e "tf_upgrade=$UPGRADE"
+# ansible-playbook main2.yml -e "@$CONFIG_FILE" $PROFILE_TO_LOAD -e "tf_action=$ACTION" -e "tf_upgrade=$UPGRADE" 
+ansible-playbook main.yml -e "@$CONFIG_FILE" $PROFILE_TO_LOAD -e "tf_action=$ACTION" -e "tf_upgrade=$UPGRADE" 
 
 DEPLOYMENT_RES=$?
 echo "Result of ansible playbook: $DEPLOYMENT_RES"

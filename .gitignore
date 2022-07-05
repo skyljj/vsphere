@@ -1,1 +1,2 @@
 subscription-pipeline/test/tf/*
+azurefirewall/.terraform/*

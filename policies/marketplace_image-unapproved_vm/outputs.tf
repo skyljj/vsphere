@@ -3,5 +3,5 @@ output "policy_id" {
 }
 
 output "policy_assignment_id" {
-    value = azurerm_policy_assignment.deny_unapproved_img.id
+    value = azurerm_subscription_policy_assignment.deny_unapproved_img.id
 }

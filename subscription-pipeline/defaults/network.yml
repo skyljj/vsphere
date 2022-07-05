@@ -9,9 +9,9 @@ hub:
   msdev:
     nonprod:
       chinaeast2:
-        name: "fazurefirewall-vn-001"
+        name: "azurefirewall-vn-001"
         id: "/subscriptions/b10f5d2e-9b8e-48db-a411-3fee79a5a095/resourceGroups/azurefirewall-11111-dev-001/providers/Microsoft.Network/virtualNetworks/azurefirewall-vn-001"
-        rg_name: "azruefirewall-11111-dev-001"
+        rg_name: "azurefirewall-11111-dev-001"
         sub_id: "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
         next_hop_ip: "10.0.1.4"
 

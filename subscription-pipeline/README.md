@@ -1,0 +1,11 @@
+- [x] RG Creationg
+- [x] Vnet cCeation
+- [x] Subnet Creation
+- [x] DNS setting in VNet
+- [x] NSG Creationg and assosiation
+- [x] RT Creationg and assosiation
+- [X] Peering
+- [x] Policy definition and assignment
+- [ ] Remediation
+- [ ] Alert
+- [ ] ...

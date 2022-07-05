@@ -28,11 +28,11 @@ resource "azurerm_policy_definition" "deny_unapproved_marketplace_image" {
 }
 
 
-resource "azurerm_policy_assignment" "deny_unapproved_img" {
+resource "azurerm_subscription_policy_assignment" "deny_unapproved_img" {
   depends_on = [azurerm_policy_definition.deny_unapproved_marketplace_image]
 
   name                 = "deny_vm_images"
-  scope                = format("/subscriptions/%s",var.management_group_name)
+  subscription_id =    format("/subscriptions/%s",var.management_group_name)
   policy_definition_id = azurerm_policy_definition.deny_unapproved_marketplace_image.id
   description          = "Deny unapproved Marketplace image"
   display_name         = "Deny unapproved Marketplace image"

@@ -19,7 +19,7 @@
         - -input=false
         - -no-color
         - -out
-        - "/Users/skyljj/Documents/code/ms/subscription-pipeline/test/tf/plan"
+        - "plan"
       chdir: "test/tf"
     register: planres
     failed_when: planres.rc ==1 or planres.rc > 2
@@ -34,7 +34,7 @@
           - -auto-approve
           - -input=false
           - -no-color
-          - "/Users/skyljj/Documents/code/ms/subscription-pipeline/test/tf/plan"
+          - "plan"
         chdir: "test/tf"
       register: applyres
 
@@ -48,7 +48,7 @@
             mode: '0660'
         - copy:
             content: "{{applyres.stderr}}"
-            dest: "test/tflog/tf_apply.stderr"
+            dest: "test/tf/log/tf_apply.stderr"
             force: true
             mode: '0660'
 

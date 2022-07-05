@@ -9,7 +9,7 @@ locals {
 }
 
 data "azurerm_resource_group" "network" {
-    name = var.rg != "" ? var.rg : format("eon72372-%s-system-rg", var. regionshortcode )
+    name = var.rg != "" ? var.rg : format("eon11111-%s-system-rg", var. regionshortcode )
 }
 
 resource "azurerm_virtual_network" "vnets" {
