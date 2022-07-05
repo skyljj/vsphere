@@ -29,12 +29,12 @@
         - name: store plan errors
           copy:
             content: "{{planres.stdout}}"
-            dest: "/var/tmp/log/tf_plan.stdout"
+            dest: "test/tf/log/tf_plan.stdout"
             force: true
             mode: '0660'
         - copy:
             content: "{{planres.stderr}}"
-            dest: "/var/tmp/log/tf_plan.stderr"
+            dest: "test/tf/log/tf_plan.stderr"
             force: true
             mode: '0660'
       

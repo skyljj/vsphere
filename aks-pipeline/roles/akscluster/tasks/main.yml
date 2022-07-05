@@ -1,0 +1,161 @@
+---
+
+- name: Common tasks
+  include_role:
+    name: common
+    tasks_from: workdir
+
+- name: Validation
+  block:
+    - fail: msg="Cannot use basic load balancer with additional nodepools"
+    when:
+      - node_pools|length > 1
+      - properties. load_balancer_sku|lower == "basic"
+
+- name: Setup Variables
+  block:
+    - name: Reading Tenant and environment from Config
+      set_fact:
+        tenant: "{{deployment_target.tenant |lower}}"
+        cluster_environment: "{{metadata.environment}}"
+      when:
+        - deployment_target.tenant is defined
+        - deployment_target.tenant|length > 8
+
+    - name: Reading Resource Group from Config
+      set_fact:
+       aks_rg: "{{deployment_target.resource_group}}"
+
+    - name: Stiching Subnet ID
+      set_fact:
+        subnet_id: "/subscriptions/{{deployment_target.subscription_id}}/resourceGroups/{{deployment_target.vnet_rg}}/providers/Microsoft.Network/virtualNetworks/{{deployment_target.vnet}}/subnets/{{dep}}"
+
+    - name: Getting default global admin group
+      set_fact:
+        global_cluster_admin: "{{cluster_admins[tenant][cluster_environment]}}"
+      when: rbac.global_cluster_admin_group is not defined or rbac.global_cluster_admin_group|length
+
+    - name: Node resource group
+      set_fact:
+        node_rg: "MC_{{ aks_rg }}"
+      when: properties.node_rg is not defined or properties.node_rg|length == 0
+
+    - name: Node resource group
+      set_fact:
+        node_rg: "{{ properties.node_rg }}"
+      when: properties.node_rg is defined and properties.node_rg|length > 0
+
+    - name: Keyvault suffix
+      set_fact:
+        keyvault_suffix: ""
+      when: properties .keyvault_suffix is not defined
+
+    - name: Keyvault suffix
+      set_fact:
+        keyvault_suffix: "{{ properties.keyvault_suffix }}"
+      when: properties .keyvault_suffix is defined
+
+    - name: LAW suffix
+      set_fact:
+        law_suffix: ""
+      when: properties.law_suffix is not defined
+
+    - name: LAW suffix
+      set_fact:
+      l aw_suffix: "{{ properties.law_suffix }}"
+      when: properties.law_suffix is defined
+
+- name: Setup TF SPN
+  include_role:
+    name: common
+    tasks_from: setupspn
+  vars:
+    tf_spn_ns: "{{ tf_spn.scv_ns }}"
+    tf_spn_key: "{{ tf_spn.scv_key }}"
+
+- block:
+  - name: Get Client Secret of aks spn
+    sev_tell:
+      namespace: "{{ aks_spn.scv_ms }}"
+      key_name: "{{ aks_spn.scv_secret_key }}"
+    register: aks_spn_client_secret
+
+  when: tf_action != none
+  no_log: true
+
+#Create a workdir to render and store tf plans
+- block:
+  - name: Setup Terraform Working and State Dir
+    include_role:
+      name: terraform
+      tasks_from: setup
+
+# - debug:
+# msg: “Log can be found at /var/tmp/log/{{ properties.cluster_name }}.log"
+
+  - name: Refresh ssh key pair for nodes
+    include_role:
+      name: common
+      tasks_from: generatesshkeypair
+    vars:
+      node_ssh_key_ns: "{{ mode_ssh_key.scv_ns }}"
+      node_ssh_key_name: "{{ node_ssh_key.scv_key_name }}"
+
+# Render Terraform Plans
+  - name: Create Terraform Plans
+    include_role:
+      name: terraform
+      tasks_from: rendertf
+
+  - name: Run Terraform Plan
+    include_role:
+      name: terraform
+      tasks_from: plan
+    when: tf_action|lower == "plan"
+
+  - name: Run Terraform Apply
+    include_role:
+      name: terraform
+      tasks_from: planapply
+    tags: change
+    when: tf_action|lower == "apply"
+
+  - name: Run Terraform Refresh
+    include_role:
+      name: terraform
+      tasks_from: refresh
+    when: tf_action|lower == "refresh"
+
+  - name: Run Terraform Destroy
+    include_role:
+      name: terraform
+      tasks_from: destroy
+    tags: change
+    when: tf_action|lower == "destroy"
+
+  - debug:
+    var: applyres
+    verbosity: 1
+
+# Need a better way
+  - name: Delete SCV Node Keys
+    scv_remove_key:
+      namespace: "{{ nmode_ssh_key.scv_ns }}"
+      key_name: "{{ node_ssh_key.scv_key_name }}"
+    force: true
+    when:
+    - tf_action|lower == "destroy"
+    - destroyres.changed
+
+  when: tf_action != none
+  environment:
+    TF_VAR_spn_client_id: "{{ aks_spn.client_id }}"
+    TF_VAR_spn_client_secret: "{{aks_spn_client_secret.msg}}"
+    TF_LOG: INFO
+    TF_LOG_PATH: “/var/tmp/log/{{ properties.cluster_name }}.log”
+
+- name: Store output
+  include_role:
+    name: terraform
+    tasks_from: output
+  when: tf action] lower

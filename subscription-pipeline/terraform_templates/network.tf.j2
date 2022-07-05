@@ -1,7 +1,7 @@
 {% for sub in subs_full if sub.spokes is defined %}
 {% for spoke in sub.spokes %}
 module "spoke_{{ sub.identifier }}_{{ spoke.identifier }}" {
-    source = "/home/ubuntu/ms/terraform/tf-network"
+    source = "/Users/skyljj/Documents/code/ms/terraform/tf-network"
     providers = {
         azurerm = azurerm._{{sub.identifier}}
         azurerm.hub = azurerm.{{ infra_env_mapping[env] }}-{{ spoke.region }}

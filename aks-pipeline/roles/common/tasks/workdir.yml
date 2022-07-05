@@ -1,0 +1,27 @@
+- name: Static work directory warning
+  debug:
+    msg: "** USING ({{workdir}})**"
+  when: workdir is defined
+
+- block:
+  - name: Create workdir
+    tempfile:
+      state: directory
+      path: /var/tmp
+      prefix: "{{ansible_user}}-aks-pipeline"
+    register: tmpdir
+  
+  - set_fact:
+      workdir: "{{ tmpdir.path }}"
+  
+  when: workdir is not defined
+
+- name: Create Secrets directory
+  tempfile:
+      state: directory
+      path: /var/shm/
+      prefix: "{{ansible_user}}-ansible-tf"
+  register: tmpsec
+
+- set_fact:
+    secrets: "{{ tmpsec.path }}"

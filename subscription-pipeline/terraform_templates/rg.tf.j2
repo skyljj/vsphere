@@ -16,7 +16,7 @@ locals {
 {% for region in regions %}
 {% for sub in subs_full%}
 module "rg_{{ sub.identifier }}_{{ region }}" {
-    source = "/home/ubuntu/ms/terraform/tf-rg"
+    source = "/Users/skyljj/Documents/code/ms/terraform/tf-rg"
     location = "{{ region }}"
     eonid = "72372"
     name = "system"
@@ -29,7 +29,7 @@ module "rg_{{ sub.identifier }}_{{ region }}" {
 
 {% for sub in subs_full%}
 module "rg_{{ sub.identifier }}_{{ ms_tenants[tenant].infra_region }}-alerts" {
-    source = "/home/ubuntu/ms/terraform/tf-rg"
+    source = "/Users/skyljj/Documents/code/ms/terraform/tf-rg"
     location = "{{ ms_tenants[tenant].infra_region }}"
     eonid = "72372"
     name = "systemalerts"
@@ -40,7 +40,7 @@ module "rg_{{ sub.identifier }}_{{ ms_tenants[tenant].infra_region }}-alerts" {
 
 
 module "rg_csc" {
-    source = "/home/ubuntu/ms/terraform/tf-rg"
+    source = "/Users/skyljj/Documents/code/ms/terraform/tf-rg"
     location = "{{ ms_tenants[tenant].infra_region }}"
     eonid = "72372"
     name = "systemcsc"

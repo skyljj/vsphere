@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/bin/zsh
 
 #set -e
 #set -x
@@ -46,9 +46,12 @@ POLICY_PROFILES=`jq -r '.policy_profiles[]' $CONFIG_FILE`
 
 PROFILE_TO_LOAD=""
 for profile in "$POLICY_PROFILES";do
-  [ -r /home/ubuntu/ms/configstore/policy_profile/$profile.json ] && PROFILE_TO_LOAD+="-e @/home/ubuntu/ms/configstore/policy_profile/$profile.json"
-  [ -r /home/ubuntu/ms/configstore/policy_profile/$profile.yml ] && PROFILE_TO_LOAD+="-e @/home/ubuntu/ms/configstore/policy_profile/$profile.yml"
+   echo "$profile"
+  [ -r /Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.json ] && PROFILE_TO_LOAD+="-e @/Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.json"
+  [ -r /Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.yml ] && PROFILE_TO_LOAD+="-e @/Users/skyljj/Documents/code/ms/configstore/policy_profile/$profile.yml"
 done
+
+echo "$PROFILE_TO_LOAD"
 
 ansible-playbook main.yml -e "@$CONFIG_FILE" $PROFILE_TO_LOAD -e "tf_action=$ACTION" -e "tf_upgrade=$UPGRADE"
 

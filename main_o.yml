@@ -1,0 +1,278 @@
+- hosts: localhost
+  tasks:
+  - name: Include Config
+    include_vars:
+      dir: defaults
+      extensions:
+        - ym1
+        - yaml
+        - json
+
+  - name: Validate Config
+    block:
+    - fail: msg="Atleast one subscription block must exist"
+      when: subscriptions|length <= @
+
+# Required for future git validations
+# This block is not in use apart from showing debug. Ignore error
+
+  - name: Find current GIT commit
+    block:
+    - command: "git show --oneline -s"
+      register: _current_commit
+      run_once: true
+
+    - set_fact:
+      current_commit: “{{ _current_commit.stdout }}"
+
+    - debug:
+      msg:
+    ignore_errors: yes
+
+  - mame: Setup Variables
+    block:
+    - name: Get Env
+      set_fact:
+        env: "{{ discriminators.envy }}"
+
+    - name: Parent Management Group
+      set_fact:
+        parent_id: "{{ parent_mgmt_group[tenant] }}"
+
+    # when: not ci_test
+    # We need to enable this after we figure out how to do policy
+    # - name: Parent Management Group
+    # set_fact:
+    # parent_id: "{{ parent_mgmt_group["ci_test"] }}"
+    # when: ci_test
+
+    - name: Setting allowed regions
+      set_fact:
+        regions:
+          - “eastus2"
+          - "“eastus”
+          - “centralus"
+      when: regions is not defined
+
+    - name: Set EA Account Variable
+      set_fact:
+        ea_spn: "{{ ms_tenants[tenant][infra_env_mapping[env]] }}"
+      when: not ci_test
+
+    - name: Set EA Account Variable
+      set_fact:
+        ea_spn: “"{{ ms_tenants["msdev'][‘ci_test'] }}"
+      when: ci_test
+
+  - debug:
+    var: tenant
+    verbosity: 1
+
+# Nice Debug Block for testing terraform redering - Remove when you are confident
+# - name: Render Terraform Templates
+# template:
+# src: "{{ item }}"
+# dest: "{{workdir}}/tf/{{ item | basename | regex_replace(".j2",'') }}"
+# = = with_fileglob:
+# - "terraform_templates/policy.tf.j2"
+# Debug Block for testing the Variables
+# - debug:
+# var: build_agent_subnets[tenant] [infra_env_mapping[env]].subnets
+# when: build_agent_subnets[tenant][infra_env_mapping[env]].subnets is defined
+# - debug:
+# msg: “{{ build_agent_subnets[tenant][infra_env_mapping[env]].subnets[@] }}"
+# when: build_agent_subnets[tenant][infra_env_mapping[env]].subnets is define
+# - meta: end_play
+
+# List out all the rt and nsg's
+  - name: Define Required RT and NSG
+  set_fact:
+    network_profiles: "{{ subscriptions | json_query('[].spokes[].subnets[].profile') | unique }}"
+
+  - name: Setup Workdir
+    include: tasks/workdir.yml1
+
+  - name: Load SPN
+    include: tasks/setupspn.ym1
+    vars:
+      princ_ns: "{{ ea_spn['scv_namespace'] }}"
+      princ_name: "{{ ea_spn["scv_prefix'] }}"
+      get_princ_passphrase: False
+
+  # - name: SPN Name
+  #   set_fact:
+  #   segdom_spn_name: "segdom-{{ segdom_name }}-spn"
+
+
+  - name: Create SPN for APP
+  # create_spn:
+  # #name: “segdom-{{ segdom_name }}-spn"
+  # name: "{{ segdom_spn_name }}"
+  # = =«mamespace: "cloud/azure/service_principal_secrets"
+  # tenant: "{{ tenant }}"
+  # = credentials_type: "certificate"
+    create_spn_rf:
+      tenant: "{{ tenant }}"
+      segdom_name: "{{ segdom_name }}"
+      env: "{{ env }}"
+      credentials type: "certificate"
+      owner_email: "pcts-azure-1z-squad@morganstanley.com"
+      use_sptool: true
+    register: segdom_spn
+
+#azure lz squad owns segdom spns
+
+  - name: populate spn dict
+    set_fact:
+      spn: "{{ segdom_spn.msg | from_json }}"
+
+  - debug:
+      var: spn
+  #verbosity: 1
+
+  # grab spn name from creation output
+  - name: SPN Name
+    set_fact:
+      segdom_spn_name: "{{ spn.app_name }}"
+
+  - name: Azure Automation - Setup SPN
+    include: tasks/aa-setupspn.ym1
+    vars:
+      aa_scv_namespace: "{{ spn.vault_ns }}"
+      aa_scv_key: "{{ spn.vault_key }}"
+      aa_spn_pfx_path: "{{secrets}}/aa-service-princ. pfx"
+  # when: tf_action| lower "apply"
+
+  - name: Create Subscriptions
+    Subscription:
+      ClientID: "{{ ea_spn['client_id'] }}"
+      CertificatePath: "{{secrets}}/service-princ.pfx"
+      CertificatePassword: "{{ princ_passphrase }}"
+      TenantID: "{{ ms_tenants[tenant]['uuid'] }}"
+      EAAccount: "{{ ea_spn["eaacc_id‘'] }}"
+      Name: “{{ segdom_name }}-{{ item.identifier }}"
+    with_items: "{{ subscriptions }}"
+    register: sub_result
+
+# bttps://ansibledaily.com/process-complex-variables-with-set_fact-and-with_items/
+# Join Original subscriptions with the id
+  - set_fact:
+      sub_new: "{{ item.item | combine({"id':item.msg,'name': segdom_name + '-' + item.item.identifier }) }}"
+    with_items: "{{ sub_result.results }}"
+    register: subs_full
+# Clean results
+  - set_fact:
+    subs_full: "{{ subs_full.results | map(attribute='ansible_facts.sub_new') | list }}"
+
+  - name: Create Management Group
+    mgmt:
+      ClientID: "“{{ ea_spn['client_id'] }}"
+      CertificatePath: "{{secrets}}/service-princ.pfx"
+      CertificatePassword: "{{ princ_passphrase }}"
+      TenantID: “{{ ms_tenants[tenant]['uuid'] }}"
+      ParentID: “{{ parent_id }}"
+      Name: "{{ segdom_name }}"
+      Subscriptions: "{{ subs_full | map(attribute="id') | list
+    register: mgmt_grp
+
+  - name: Prisma Onboarding
+    prisma_onboarding:
+      sub_mame: "{{ item.name }}"
+      sub_id: "{{ item.id }}"
+      tenant: "{{ tenant }}"
+    with_items: "{{ subs_full }}"
+
+  - name: Terraform Block
+    block:
+      - name: Check TF version configuration
+        set_fact:
+          terraform_version: "@.13"
+        when: terraform_version is not defined
+
+      - name: Check Terraform State if it manages an AA connection
+        block:
+          - name: Terraform - get aa_connection_id from output
+            command:
+              argv:
+              - "{{terraform_cli[terraform_version]}}"
+              - output
+              - -no-color
+              - automation_connection_id
+              chdir: "{{workdir}}/tf"
+            register: state_aaconnectionid
+            ignore_errors: yes
+
+          - debug:
+            var: state_aaconnectionid
+
+          - name: Delete AA connection
+            include: tasks/aa-connection-delete.yml
+            vars:
+              aa_spn_name: "{{ segdom_spn_name }}"
+              aa_sub_id: "{{ subs_full1[@].id.split('/")[-1] }}"
+              aa_spn_id: "{{ spn.app_id }}"
+            when: state_aaconnectionid.rc == 1
+            ignore_errors: yes
+        when: (tf_action|lower == “apply"}
+
+      - name: Terraform Setup
+        include: tasks/setuptf.yml
+
+  # Perform upgrade if ‘upgrade" flag is set
+  # Upgrades should be performed after rendering of the TF files
+  # Upgrades can also be done ‘inline" as part of a plan or plan and apply
+  # Upgrade process can therefore be achieved by running
+  #1. deploy.sh -f <config> -a plan --upgrade
+  # 2. deploy.sh -f <config> -a apply --upgrade (TODO: hmm, true?)
+  #- name: Terraform Upgrade
+  # include: tasks/upgradetf.yml
+  # when: tf_upgrade|bool
+
+      - name: Terraform Plan
+        include: tasks/plantf.ym1
+        when: tf_action|lower == "plan"
+
+      - name: Terraform Apply
+        include: tasks/planandapplytf.ym1
+        when: tf_action|lower == "apply"
+
+  # Destruction/Decommisioning should be a different pipeline.
+  # This should be only done for testing
+      - name: Terraform Destroy
+        include: tasks/destroytf.yml
+        when: tf_action|lower == "destroy" and ci_test
+
+    when: tf_action != none
+    environment:
+      ARM_CLIENT_ID: "{{ ea_spn['client_id'] }}"
+      ARM_CLIENT_CERTIFICATE_PATH: "{{secrets}}/service-princ.pfx"
+      ARM _CLIENT_CERTIFICATE_PASSWORD: "{{ princ_passphrase }}"
+      ARM_TENANT_ID: "{{ ms_tenants[tenant]['uuid'] }}"
+      ARM_SUBSCRIPTION: "{{ subs_full[@].id.split("/")[-1] }}"
+      TF_LOG: ERROR
+      TF_LOG_PATH: "/var/tmp/log/tf{{ segdom_name }}.log"
+
+  # This has been moved to be done in terraform in automationaccount.tf.j2
+  # - name: Azure Automation - Connection creation
+  # = include: tasks/aa-connection.yml
+  # vars:
+  # aa_Spn_name: "{{ segdom_spn_name }}"
+  # a@a_sub_id: "{{ subs_full[@].id.split('/")[-1] }}"
+  # aa_spn_id: "{{ spn.app_id }}"
+  # when: tf_action|lower == "apply"
+
+  - name: Prepare Json
+    block:
+    - set_fact:
+        json_content: "{{ { 'subscription': subs_full } | combine({'spn': spn,'discriminators': discriminators }) }}"
+    - set_fact:
+        json_content: "{{ json_content | combine({'segdom_terraform_version': terraform_version }) }}"
+    - copy: content="{{ json_content }}" dest="{{workdir}}/tf/{{segdom_name}}.json"
+
+  - name: Delete SPN
+    delete_spn:
+    #name: "“segdom-{{ segdom_name }}-spn"
+      name: “{{ segdom_spn_name }}"
+      namespace: “cloud/azure/service_principal_secrets"
+      tenant: "{{ tenant }}"
+    when: tf_action|lower == "destroy" and ci_test

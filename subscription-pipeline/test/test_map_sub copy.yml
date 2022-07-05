@@ -1,0 +1,8 @@
+- name: filter test
+  hosts: localhost
+  tasks:
+  
+  # Map Filter only selective attributes from list of objects [{},{}]
+  - name: get all vars
+    debug: var=vars
+

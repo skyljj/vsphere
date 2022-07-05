@@ -1,0 +1,7 @@
+---
+- hosts: localhost
+  roles:
+  - akscluster
+
+  vars:
+    terraform: /usr/local/bin/terraform

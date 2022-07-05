@@ -7,7 +7,6 @@
         "ring": "genpop"
     },
     "regions": [
-        "chinaeast",
         "chinaeast2"
     ],
     "subscriptions": [

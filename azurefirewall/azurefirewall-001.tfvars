@@ -1,0 +1,8 @@
+location = "chinaeast2"
+environment = "dev"
+eonid = "11111"
+seq = "001"
+sub = "b10f5d2e-9b8e-48db-a411-3fee79a5a095"
+tenant = "b744f093-d5e3-4eca-89cc-03530a974bf2"
+net-cidr = "10.0.1.0/25"
+net-firewallsn = "10.0.1.0/26"

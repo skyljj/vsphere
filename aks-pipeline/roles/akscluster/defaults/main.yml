@@ -1,0 +1,28 @@
+---
+tf_action: "none"
+doapply: True
+azure_proxy:
+tenant: msad
+
+cluster_admins:
+  msdev:
+    dev:
+    qa:
+    prod:
+  msad:
+    dev:
+    qa:
+    prod:
+
+ms_tenants:
+  msad:
+    fqdn:
+    uuid:
+    shortname: "ms"
+  msdev:
+    fqdn:
+    uuid:
+    shortname: "md"
+
+tfstate_dirs:
+  nonprod:
