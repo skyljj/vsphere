@@ -28,7 +28,21 @@
   set_fact:
     validate_certs: "{{ validate_certs | default(false) }}"
     pxe_adapter_type: "{{ pxe_adapter_type | default('vmxnet3') }}"
+    tower_validate_certs: "{{ tower_validate_certs | default(false) }}"
+    tower_job_max_retries: "{{ tower_job_max_retries | default(360) }}"
+    tower_job_poll_interval: "{{ tower_job_poll_interval | default(10) }}"
+
+- name: Validate Tower configuration if Tower hostname is provided
+  fail:
+    msg: "{{ item }} is required when Tower is enabled"
+  when: 
+    - tower_hostname | default('') != ''
+    - item | default('') == ''
+  loop:
+    - tower_username
+    - tower_password
+    - tower_job_template_id_1
 
 - name: Log pre-check completion
   debug:
-    msg: "Pre-check completed successfully. VM: {{ vm_name }}, Target OS: {{ target_os_version }}"
+    msg: "Pre-check completed successfully. VM: {{ vm_name }}, Target OS: {{ target_os_version }}{% if tower_hostname is defined and tower_hostname != '' %}, Tower: {{ tower_hostname }}{% endif %}"

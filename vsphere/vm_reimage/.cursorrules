@@ -17,10 +17,14 @@
     b. add the mac to infoblox dhcp filter based on the OS version
     c. need to adjust the vm to boot from pxe nic instead of os
     d. reboot from pxe
+    e. trigger ansible tower job to configure the system
+    f. monitor the tower job status until it completes
+    g. after first job completes, trigger another tower job
 
 
 # 代码规范
-1- main.yml is main playbook, it will call precheck.yml , then add new network adapter, adjust the vm to boot from pxe nic instead of os, import infox.yml, then reboot 
+1- main.yml is main playbook, it will call precheck.yml , then add new network adapter, adjust the vm to boot from pxe nic instead of os, import infox.yml, then reboot, trigger tower job, monitor job status, then trigger second job
 2- precheck.yml: check the input like linux name, target os version
 3- infox.yml: import infoblox dhcp filter based on the OS version and mac address
-4- error check and log output
+4- tower_job.yml: trigger ansible tower job and monitor its status
+5- error check and log output

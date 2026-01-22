@@ -79,3 +79,7 @@
 - name: Log reimage completion
   debug:
     msg: "VM '{{ vm_name }}' reimage process initiated. VM is rebooting from PXE."
+
+- name: Trigger and monitor Ansible Tower jobs
+  include_tasks: tower_job.yml
+  when: tower_hostname is defined and tower_hostname != ''

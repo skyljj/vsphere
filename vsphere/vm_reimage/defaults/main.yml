@@ -30,3 +30,15 @@ os_version_mapping:
   "ubuntu-22.04": "ubuntu2204-pxe-filter"
   "windows-2022": "windows2022-pxe-filter"
   "windows-2019": "windows2019-pxe-filter"
+
+# Ansible Tower settings
+tower_hostname: ""  # Ansible Tower hostname/IP
+tower_username: ""  # Tower username
+tower_password: ""  # Tower password
+tower_validate_certs: false
+tower_job_template_id_1: ""  # First Tower job template ID (system configuration)
+tower_job_template_id_2: ""  # Second Tower job template ID (post-configuration, optional)
+tower_job_extra_vars_1: {}  # Extra variables for first job
+tower_job_extra_vars_2: {}  # Extra variables for second job
+tower_job_max_retries: 360  # Maximum number of retries for job status check (default: 360 = 1 hour with 10s interval)
+tower_job_poll_interval: 10  # Polling interval in seconds (default: 10 seconds)

@@ -25,6 +25,18 @@
     infoblox_username: "{{ lookup('env', 'INFOBLOX_USERNAME') | default('admin') }}"
     infoblox_password: "{{ lookup('env', 'INFOBLOX_PASSWORD') }}"
     infoblox_validate_certs: false
+    
+    # Ansible Tower settings (optional)
+    tower_hostname: "{{ lookup('env', 'TOWER_HOSTNAME') | default('') }}"
+    tower_username: "{{ lookup('env', 'TOWER_USERNAME') | default('') }}"
+    tower_password: "{{ lookup('env', 'TOWER_PASSWORD') | default('') }}"
+    tower_validate_certs: false
+    tower_job_template_id_1: "{{ lookup('env', 'TOWER_JOB_TEMPLATE_ID_1') | default('') }}"
+    tower_job_template_id_2: "{{ lookup('env', 'TOWER_JOB_TEMPLATE_ID_2') | default('') }}"
+    tower_job_extra_vars_1: {}
+    tower_job_extra_vars_2: {}
+    tower_job_max_retries: 360
+    tower_job_poll_interval: 10
   
   roles:
     - vm_reimage

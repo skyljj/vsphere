@@ -1,0 +1,184 @@
+---
+# tower_job.yml - Trigger and monitor Ansible Tower jobs
+# Triggers the first Tower job, monitors its status, then triggers the second job
+
+- name: Validate Tower configuration
+  fail:
+    msg: "Ansible Tower configuration is required. Please provide tower_hostname, tower_username, and tower_password"
+  when: 
+    - tower_hostname | default('') == ''
+    - tower_username | default('') == ''
+    - tower_password | default('') == ''
+
+- name: Set Tower API endpoint
+  set_fact:
+    tower_api_url: "https://{{ tower_hostname }}/api/v2"
+
+- name: Get Tower authentication token
+  uri:
+    url: "{{ tower_api_url }}/authtoken/"
+    method: POST
+    body_format: json
+    body:
+      username: "{{ tower_username }}"
+      password: "{{ tower_password }}"
+    validate_certs: "{{ tower_validate_certs | default(false) }}"
+    status_code: [200, 400, 401]
+    return_content: yes
+  register: tower_auth
+  delegate_to: localhost
+  no_log: true
+
+- name: Fail if Tower authentication failed
+  fail:
+    msg: "Failed to authenticate with Ansible Tower. Please check credentials."
+  when: tower_auth.status in [400, 401]
+
+- name: Extract Tower authentication token
+  set_fact:
+    tower_token: "{{ tower_auth.json.token }}"
+
+- name: Set Tower request headers
+  set_fact:
+    tower_headers:
+      Authorization: "Bearer {{ tower_token }}"
+      Content-Type: "application/json"
+
+- name: Prepare first Tower job extra variables
+  set_fact:
+    tower_job_1_vars: "{{ tower_job_extra_vars_1 | default({}) | combine({'vm_name': vm_name, 'target_os_version': target_os_version}) }}"
+
+- name: Trigger first Tower job (system configuration)
+  uri:
+    url: "{{ tower_api_url }}/job_templates/{{ tower_job_template_id_1 }}/launch/"
+    method: POST
+    headers: "{{ tower_headers }}"
+    body_format: json
+    body:
+      extra_vars: "{{ tower_job_1_vars | to_json }}"
+    validate_certs: "{{ tower_validate_certs | default(false) }}"
+    status_code: [200, 201, 400, 404]
+    return_content: yes
+  register: tower_job_1_launch
+  delegate_to: localhost
+  no_log: false
+
+- name: Fail if first Tower job launch failed
+  fail:
+    msg: "Failed to launch first Tower job. Status: {{ tower_job_1_launch.status }}, Response: {{ tower_job_1_launch.json | default('N/A') }}"
+  when: tower_job_1_launch.status not in [200, 201]
+
+- name: Extract first Tower job ID
+  set_fact:
+    tower_job_1_id: "{{ tower_job_1_launch.json.job }}"
+
+- name: Log first Tower job launch
+  debug:
+    msg: "First Tower job launched successfully. Job ID: {{ tower_job_1_id }}, Job Template ID: {{ tower_job_template_id_1 }}"
+
+- name: Monitor first Tower job status
+  uri:
+    url: "{{ tower_api_url }}/jobs/{{ tower_job_1_id }}/"
+    method: GET
+    headers: "{{ tower_headers }}"
+    validate_certs: "{{ tower_validate_certs | default(false) }}"
+    status_code: [200]
+    return_content: yes
+  register: tower_job_1_status
+  delegate_to: localhost
+  until: tower_job_1_status.json.status in ['successful', 'failed', 'error', 'canceled']
+  retries: "{{ tower_job_max_retries | default(360) }}"
+  delay: "{{ tower_job_poll_interval | default(10) }}"
+  failed_when: false
+
+- name: Check first Tower job result
+  set_fact:
+    tower_job_1_final_status: "{{ tower_job_1_status.json.status }}"
+    tower_job_1_failed: "{{ tower_job_1_status.json.status in ['failed', 'error', 'canceled'] }}"
+
+- name: Log first Tower job completion
+  debug:
+    msg: "First Tower job completed with status: {{ tower_job_1_final_status }}"
+  when: tower_job_1_final_status is defined
+
+- name: Fail if first Tower job failed
+  fail:
+    msg: "First Tower job failed with status: {{ tower_job_1_final_status }}. Job ID: {{ tower_job_1_id }}"
+  when: tower_job_1_failed | default(false)
+
+- name: Prepare second Tower job extra variables
+  set_fact:
+    tower_job_2_vars: "{{ tower_job_extra_vars_2 | default({}) | combine({'vm_name': vm_name, 'target_os_version': target_os_version, 'first_job_id': tower_job_1_id}) }}"
+  when: tower_job_template_id_2 is defined and tower_job_template_id_2 != ''
+
+- name: Trigger second Tower job (post-configuration)
+  uri:
+    url: "{{ tower_api_url }}/job_templates/{{ tower_job_template_id_2 }}/launch/"
+    method: POST
+    headers: "{{ tower_headers }}"
+    body_format: json
+    body:
+      extra_vars: "{{ tower_job_2_vars | to_json }}"
+    validate_certs: "{{ tower_validate_certs | default(false) }}"
+    status_code: [200, 201, 400, 404]
+    return_content: yes
+  register: tower_job_2_launch
+  delegate_to: localhost
+  no_log: false
+  when: tower_job_template_id_2 is defined and tower_job_template_id_2 != ''
+
+- name: Fail if second Tower job launch failed
+  fail:
+    msg: "Failed to launch second Tower job. Status: {{ tower_job_2_launch.status }}, Response: {{ tower_job_2_launch.json | default('N/A') }}"
+  when: 
+    - tower_job_template_id_2 is defined
+    - tower_job_template_id_2 != ''
+    - tower_job_2_launch.status not in [200, 201]
+
+- name: Extract second Tower job ID
+  set_fact:
+    tower_job_2_id: "{{ tower_job_2_launch.json.job }}"
+  when: tower_job_2_launch.status in [200, 201]
+
+- name: Log second Tower job launch
+  debug:
+    msg: "Second Tower job launched successfully. Job ID: {{ tower_job_2_id }}, Job Template ID: {{ tower_job_template_id_2 }}"
+  when: tower_job_2_id is defined
+
+- name: Monitor second Tower job status
+  uri:
+    url: "{{ tower_api_url }}/jobs/{{ tower_job_2_id }}/"
+    method: GET
+    headers: "{{ tower_headers }}"
+    validate_certs: "{{ tower_validate_certs | default(false) }}"
+    status_code: [200]
+    return_content: yes
+  register: tower_job_2_status
+  delegate_to: localhost
+  until: tower_job_2_status.json.status in ['successful', 'failed', 'error', 'canceled']
+  retries: "{{ tower_job_max_retries | default(360) }}"
+  delay: "{{ tower_job_poll_interval | default(10) }}"
+  failed_when: false
+  when: tower_job_2_id is defined
+
+- name: Check second Tower job result
+  set_fact:
+    tower_job_2_final_status: "{{ tower_job_2_status.json.status }}"
+    tower_job_2_failed: "{{ tower_job_2_status.json.status in ['failed', 'error', 'canceled'] }}"
+  when: tower_job_2_id is defined
+
+- name: Log second Tower job completion
+  debug:
+    msg: "Second Tower job completed with status: {{ tower_job_2_final_status }}"
+  when: tower_job_2_final_status is defined
+
+- name: Fail if second Tower job failed
+  fail:
+    msg: "Second Tower job failed with status: {{ tower_job_2_final_status }}. Job ID: {{ tower_job_2_id }}"
+  when: 
+    - tower_job_2_id is defined
+    - tower_job_2_failed | default(false)
+
+- name: Log all Tower jobs completion
+  debug:
+    msg: "All Tower jobs completed successfully. First job ID: {{ tower_job_1_id }}{% if tower_job_2_id is defined %}, Second job ID: {{ tower_job_2_id }}{% endif %}"
