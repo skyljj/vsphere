@@ -1,0 +1,106 @@
+---
+# get_idrac_info.yml - Get iDRAC IP address and MAC address
+# Uses DNS lookup to get iDRAC IP, then calls iDRAC API to get MAC address
+
+- name: Construct iDRAC hostname
+  set_fact:
+    idrac_hostname: "{{ hostname }}-{{ oob_domain }}"
+
+- name: Get iDRAC IP address using nslookup
+  shell: |
+    nslookup {{ idrac_hostname }} | grep -A 1 "Name:" | grep "Address:" | awk '{print $2}' | head -1
+  register: idrac_ip_nslookup
+  changed_when: false
+  failed_when: false
+
+- name: Get iDRAC IP address using dig (fallback)
+  shell: |
+    dig +short {{ idrac_hostname }} | head -1
+  register: idrac_ip_dig
+  changed_when: false
+  failed_when: false
+  when: idrac_ip_nslookup.stdout == '' or idrac_ip_nslookup.rc != 0
+
+- name: Set iDRAC IP address
+  set_fact:
+    idrac_ip: "{{ idrac_ip_nslookup.stdout if (idrac_ip_nslookup.stdout != '' and idrac_ip_nslookup.rc == 0) else idrac_ip_dig.stdout }}"
+
+- name: Fail if iDRAC IP address not found
+  fail:
+    msg: "Cannot resolve iDRAC hostname '{{ idrac_hostname }}'. Please check DNS configuration."
+  when: idrac_ip | default('') == ''
+
+- name: Log iDRAC IP address
+  debug:
+    msg: "iDRAC IP address resolved: {{ idrac_ip }}"
+
+- name: Set iDRAC API base URL
+  set_fact:
+    idrac_api_url: "https://{{ idrac_ip }}/redfish/v1"
+
+- name: Get iDRAC session token
+  uri:
+    url: "{{ idrac_api_url }}/SessionService/Sessions"
+    method: POST
+    body_format: json
+    body:
+      UserName: "{{ idrac_username }}"
+      Password: "{{ idrac_password }}"
+    validate_certs: "{{ idrac_validate_certs }}"
+    status_code: [200, 201, 400, 401]
+    return_content: yes
+  register: idrac_session
+  delegate_to: localhost
+  no_log: true
+
+- name: Fail if iDRAC authentication failed
+  fail:
+    msg: "Failed to authenticate with iDRAC at {{ idrac_ip }}. Please check credentials."
+  when: idrac_session.status in [400, 401]
+
+- name: Extract iDRAC session token
+  set_fact:
+    idrac_token: "{{ idrac_session.headers['X-Auth-Token'] | default(idrac_session.headers['x-auth-token'] | default('')) }}"
+
+- name: Get network adapter information from iDRAC
+  uri:
+    url: "{{ idrac_api_url }}/Systems/System.Embedded.1/EthernetInterfaces"
+    method: GET
+    headers:
+      X-Auth-Token: "{{ idrac_token }}"
+    validate_certs: "{{ idrac_validate_certs }}"
+    status_code: [200]
+    return_content: yes
+  register: idrac_network_interfaces
+  delegate_to: localhost
+
+- name: Extract first network adapter MAC address
+  set_fact:
+    first_adapter_mac: "{{ idrac_network_interfaces.json.Members[0]['@odata.id'] | basename }}"
+    network_adapters: "{{ idrac_network_interfaces.json.Members }}"
+
+- name: Get detailed information of first network adapter
+  uri:
+    url: "{{ idrac_api_url }}/Systems/System.Embedded.1/EthernetInterfaces/{{ first_adapter_mac }}"
+    method: GET
+    headers:
+      X-Auth-Token: "{{ idrac_token }}"
+    validate_certs: "{{ idrac_validate_certs }}"
+    status_code: [200]
+    return_content: yes
+  register: first_adapter_info
+  delegate_to: localhost
+
+- name: Extract MAC address from first adapter
+  set_fact:
+    pxe_mac_address: "{{ first_adapter_info.json.MACAddress | default(first_adapter_info.json.MacAddress | default('')) }}"
+    adapter_name: "{{ first_adapter_info.json.Name | default('NIC1') }}"
+
+- name: Fail if MAC address not found
+  fail:
+    msg: "Cannot retrieve MAC address from iDRAC for first network adapter"
+  when: pxe_mac_address | default('') == ''
+
+- name: Log MAC address retrieval
+  debug:
+    msg: "First network adapter MAC address retrieved: {{ pxe_mac_address }} (Adapter: {{ adapter_name }})"

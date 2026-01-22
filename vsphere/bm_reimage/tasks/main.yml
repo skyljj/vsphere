@@ -1,0 +1,32 @@
+---
+# main.yml - Main playbook for Bare Metal OS reimage
+# This playbook orchestrates the BM reimage process:
+# 1. Pre-check inputs
+# 2. Backup network adapter config
+# 3. Get iDRAC IP address via DNS lookup
+# 4. Get MAC address from iDRAC API
+# 5. Add MAC address to Infoblox DHCP filter
+# 6. Configure PXE boot from iDRAC
+# 7. Reboot
+
+- name: Pre-check inputs
+  include_tasks: precheck.yml
+
+- name: Backup network adapter configuration
+  include_tasks: backup_network_config.yml
+
+- name: Get iDRAC IP address and MAC address
+  include_tasks: get_idrac_info.yml
+
+- name: Add MAC address to Infoblox DHCP filter
+  include_tasks: infox.yml
+
+- name: Configure PXE boot from iDRAC
+  include_tasks: configure_pxe_boot.yml
+
+- name: Reboot bare metal server
+  include_tasks: reboot_bm.yml
+
+- name: Log reimage completion
+  debug:
+    msg: "Bare Metal server '{{ hostname }}' reimage process initiated. Server is rebooting from PXE."

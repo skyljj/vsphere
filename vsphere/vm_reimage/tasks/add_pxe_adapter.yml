@@ -1,0 +1,67 @@
+---
+# add_pxe_adapter.yml - Add new network adapter with PXE VLAN
+# Adds a new network adapter to the VM and assigns it to the PXE VLAN
+# Network adapter 1 is typically empty (previously used for PXE then deleted)
+# Network adapter 2 is the data network adapter
+
+- name: Get current network adapters
+  community.vmware.vmware_guest_network:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: list
+  register: current_adapters
+  delegate_to: localhost
+
+- name: Check current adapter count and if PXE adapter exists
+  set_fact:
+    adapter_count: "{{ current_adapters.instance.hw_eth | default([]) | length }}"
+    pxe_adapter_exists: "{{ current_adapters.instance.hw_eth | default([]) | selectattr('network', 'equalto', pxe_vlan_name) | list | length > 0 }}"
+
+- name: Log current adapter status
+  debug:
+    msg: "Current adapter count: {{ adapter_count }}, PXE adapter exists: {{ pxe_adapter_exists }}"
+
+- name: Fail if PXE adapter already exists
+  fail:
+    msg: "PXE network adapter already exists on VM '{{ vm_name }}' connected to '{{ pxe_vlan_name }}'"
+  when: pxe_adapter_exists | default(false)
+
+- name: Add new network adapter (Network adapter 1) with PXE VLAN
+  community.vmware.vmware_guest_network:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: present
+    networks:
+      - name: "{{ pxe_vlan_name }}"
+        type: "{{ pxe_adapter_type }}"
+        mac: "{{ pxe_mac_address | default(omit) }}"
+    device_type: "{{ pxe_adapter_type }}"
+  delegate_to: localhost
+  register: add_adapter_result
+
+- name: Get updated network adapters to retrieve MAC address
+  community.vmware.vmware_guest_network:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: list
+  register: updated_adapters
+  delegate_to: localhost
+
+- name: Extract PXE adapter MAC address (Network adapter 1)
+  set_fact:
+    pxe_adapter_info: "{{ updated_adapters.instance.hw_eth | selectattr('network', 'equalto', pxe_vlan_name) | first }}"
+    pxe_mac_address: "{{ updated_adapters.instance.hw_eth | selectattr('network', 'equalto', pxe_vlan_name) | map(attribute='macaddress') | first }}"
+    pxe_adapter_key: "{{ updated_adapters.instance.hw_eth | selectattr('network', 'equalto', pxe_vlan_name) | map(attribute='key') | first }}"
+
+- name: Log PXE adapter addition
+  debug:
+    msg: "PXE network adapter (Network adapter 1) added successfully. MAC address: {{ pxe_mac_address }}, Device key: {{ pxe_adapter_key }}"

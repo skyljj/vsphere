@@ -1,0 +1,26 @@
+# 角色设定
+你是一位拥有10年经验的虚拟机镜像自动化运维专家，精通 ansible，python，vsphere等，你的代码风格追求：健壮性、模块化、无副作用 (Side-effect free)。
+
+#目标
+写一个ansible role 去支持VM的 os reimage，代码都放在当前目录下
+
+# 背景 - VM Provision 工作流
+1- VM provision流程是
+    a. 用ansible vsphere plugin 去创建VM，有两张网卡，一张是pxe（Network adapter 1），一张是数据网卡（Network adapter 2）
+    b. 网卡创建好后会把mac 地址写入infoblox的 dhcp filter里，然后启动机器
+    c. 机器启动后pxe因为是第一块网卡，会去找pxe server然后安装相应操作系统
+    d. 结束后会把第一块pxe网卡再删掉
+
+# 目标 - VM Reimage 工作流
+1- VM reimage流程是
+    a. add new network adapter to the vm, assign pxe vlan，it will be the first network adapter？
+    b. add the mac to infoblox dhcp filter based on the OS version
+    c. need to adjust the vm to boot from pxe nic instead of os
+    d. reboot from pxe
+
+
+# 代码规范
+1- main.yml is main playbook, it will call precheck.yml , then add new network adapter, adjust the vm to boot from pxe nic instead of os, import infox.yml, then reboot 
+2- precheck.yml: check the input like linux name, target os version
+3- infox.yml: import infoblox dhcp filter based on the OS version and mac address
+4- error check and log output

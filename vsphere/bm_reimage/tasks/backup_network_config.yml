@@ -1,0 +1,37 @@
+---
+# backup_network_config.yml - Backup network adapter configuration
+# Backups network adapter configuration to /d/d1 directory
+
+- name: Ensure backup directory exists
+  file:
+    path: "{{ backup_dir }}"
+    state: directory
+    mode: '0755'
+  become: yes
+
+- name: Backup network adapter configuration files
+  copy:
+    src: "{{ item }}"
+    dest: "{{ backup_dir }}/{{ item | basename }}.{{ ansible_date_time.epoch }}"
+    remote_src: yes
+  loop:
+    - /etc/sysconfig/network-scripts/ifcfg-*
+    - /etc/netplan/*.yaml
+    - /etc/network/interfaces
+    - /etc/NetworkManager/system-connections/*
+  ignore_errors: yes
+  register: backup_result
+  become: yes
+
+- name: Backup using ip command output
+  shell: |
+    ip addr show > {{ backup_dir }}/ip_addr_show.{{ ansible_date_time.epoch }}.txt
+    ip link show > {{ backup_dir }}/ip_link_show.{{ ansible_date_time.epoch }}.txt
+    ip route show > {{ backup_dir }}/ip_route_show.{{ ansible_date_time.epoch }}.txt
+  register: ip_backup_result
+  changed_when: false
+  become: yes
+
+- name: Log backup completion
+  debug:
+    msg: "Network adapter configuration backed up to {{ backup_dir }}"

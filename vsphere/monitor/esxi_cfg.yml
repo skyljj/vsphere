@@ -1,0 +1,3 @@
+esxi_cfg:
+  /VMFS3/HardwareAcceleratedLocking: 1
+  /VMFS3/LargeFileLocks: 1

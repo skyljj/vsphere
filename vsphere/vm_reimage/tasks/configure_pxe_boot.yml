@@ -1,0 +1,41 @@
+---
+# configure_pxe_boot.yml - Configure VM to boot from PXE NIC instead of OS
+# Adjusts the VM boot order to prioritize PXE network adapter (Network adapter 1)
+
+- name: Fail if PXE adapter key is not set
+  fail:
+    msg: "PXE adapter key is not set. Make sure add_pxe_adapter.yml ran successfully."
+  when: pxe_adapter_key is not defined
+
+- name: Get VM configuration
+  community.vmware.vmware_guest:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: present
+  register: vm_config
+  delegate_to: localhost
+
+- name: Configure boot order to prioritize PXE NIC (Network adapter 1)
+  community.vmware.vmware_guest:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: present
+    hardware:
+      boot_firmware: efi
+      boot_order:
+        - type: network
+          device_key: "{{ pxe_adapter_key }}"
+        - type: disk
+        - type: cdrom
+  delegate_to: localhost
+  register: boot_config_result
+
+- name: Log boot configuration
+  debug:
+    msg: "VM boot order configured to prioritize PXE network adapter (Network adapter 1, device key: {{ pxe_adapter_key }})"

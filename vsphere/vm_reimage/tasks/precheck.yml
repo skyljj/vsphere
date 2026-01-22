@@ -1,0 +1,34 @@
+---
+# precheck.yml - Input validation and pre-checks
+# Validates required inputs: VM name, target OS version, etc.
+
+- name: Validate required variables
+  fail:
+    msg: "{{ item }} is required but not defined"
+  when: item | default('') == ''
+  loop:
+    - vm_name
+    - target_os_version
+    - vcenter_hostname
+    - vcenter_username
+    - vcenter_password
+    - pxe_vlan_name
+
+- name: Validate VM name format
+  fail:
+    msg: "VM name '{{ vm_name }}' contains invalid characters"
+  when: vm_name | regex_search('[^a-zA-Z0-9._-]')
+
+- name: Validate target OS version format
+  fail:
+    msg: "Target OS version '{{ target_os_version }}' format is invalid. Expected format: <os>-<version> (e.g., rhel-8, ubuntu-20.04)"
+  when: target_os_version | regex_search('^[a-zA-Z0-9._-]+-[0-9.]+$') == None
+
+- name: Set default values
+  set_fact:
+    validate_certs: "{{ validate_certs | default(false) }}"
+    pxe_adapter_type: "{{ pxe_adapter_type | default('vmxnet3') }}"
+
+- name: Log pre-check completion
+  debug:
+    msg: "Pre-check completed successfully. VM: {{ vm_name }}, Target OS: {{ target_os_version }}"

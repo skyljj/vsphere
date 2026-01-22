@@ -1,0 +1,59 @@
+---
+# configure_pxe_boot.yml - Configure PXE boot from iDRAC
+# Configures the bare metal server to boot from first network adapter (PXE) via iDRAC API
+
+- name: Fail if iDRAC token is not set
+  fail:
+    msg: "iDRAC token is not set. Make sure get_idrac_info.yml ran successfully."
+  when: idrac_token is not defined
+
+- name: Get current boot source settings
+  uri:
+    url: "{{ idrac_api_url }}/Systems/System.Embedded.1"
+    method: GET
+    headers:
+      X-Auth-Token: "{{ idrac_token }}"
+    validate_certs: "{{ idrac_validate_certs }}"
+    status_code: [200]
+    return_content: yes
+  register: system_info
+  delegate_to: localhost
+
+- name: Get boot source override settings
+  uri:
+    url: "{{ idrac_api_url }}/Systems/System.Embedded.1/BootSources"
+    method: GET
+    headers:
+      X-Auth-Token: "{{ idrac_token }}"
+    validate_certs: "{{ idrac_validate_certs }}"
+    status_code: [200]
+    return_content: yes
+  register: boot_sources
+  delegate_to: localhost
+
+- name: Find PXE boot source
+  set_fact:
+    pxe_boot_source: "{{ boot_sources.json.BootSourceOverrideTarget | default('Pxe') }}"
+    boot_source_override_enabled: "{{ boot_sources.json.BootSourceOverrideEnabled | default('Once') }}"
+
+- name: Configure boot to PXE (first network adapter)
+  uri:
+    url: "{{ idrac_api_url }}/Systems/System.Embedded.1"
+    method: PATCH
+    headers:
+      X-Auth-Token: "{{ idrac_token }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      Boot:
+        BootSourceOverrideTarget: "Pxe"
+        BootSourceOverrideEnabled: "Once"
+        BootSourceOverrideMode: "UEFI"
+    validate_certs: "{{ idrac_validate_certs }}"
+    status_code: [200, 204]
+  register: boot_config_result
+  delegate_to: localhost
+
+- name: Log boot configuration
+  debug:
+    msg: "Boot configuration set to PXE (first network adapter) via iDRAC. Boot will occur once on next reboot."

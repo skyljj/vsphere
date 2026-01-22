@@ -1,0 +1,97 @@
+---
+# infox.yml - Add MAC address to Infoblox DHCP filter based on OS version
+# Integrates with Infoblox to add the PXE adapter MAC address to DHCP filter
+# The filter entry is based on the target OS version
+
+- name: Validate Infoblox configuration
+  fail:
+    msg: "Infoblox configuration is required. Please provide infoblox_hostname, infoblox_username, and infoblox_password"
+  when: 
+    - infoblox_hostname | default('') == ''
+    - infoblox_username | default('') == ''
+    - infoblox_password | default('') == ''
+
+- name: Set Infoblox API endpoint
+  set_fact:
+    infoblox_api_url: "https://{{ infoblox_hostname }}/wapi/v2.11"
+
+- name: Get Infoblox authentication token
+  uri:
+    url: "{{ infoblox_api_url }}/grid"
+    method: GET
+    user: "{{ infoblox_username }}"
+    password: "{{ infoblox_password }}"
+    force_basic_auth: yes
+    validate_certs: "{{ infoblox_validate_certs | default(false) }}"
+    status_code: [200, 401]
+  register: infoblox_auth
+  delegate_to: localhost
+  no_log: true
+
+- name: Fail if Infoblox authentication failed
+  fail:
+    msg: "Failed to authenticate with Infoblox. Please check credentials."
+  when: infoblox_auth.status == 401
+
+- name: Map OS version to Infoblox DHCP filter name
+  set_fact:
+    dhcp_filter_name: "{{ os_version_mapping[target_os_version] | default('default-pxe-filter') }}"
+  vars:
+    os_version_mapping:
+      "rhel-8": "rhel8-pxe-filter"
+      "rhel-9": "rhel9-pxe-filter"
+      "ubuntu-20.04": "ubuntu2004-pxe-filter"
+      "ubuntu-22.04": "ubuntu2204-pxe-filter"
+      "windows-2022": "windows2022-pxe-filter"
+      "windows-2019": "windows2019-pxe-filter"
+
+- name: Format MAC address for Infoblox (remove colons, uppercase)
+  set_fact:
+    formatted_mac: "{{ pxe_mac_address | replace(':', '') | upper }}"
+
+- name: Check if MAC address already exists in DHCP filter
+  uri:
+    url: "{{ infoblox_api_url }}/dhcpmember"
+    method: GET
+    user: "{{ infoblox_username }}"
+    password: "{{ infoblox_password }}"
+    force_basic_auth: yes
+    validate_certs: "{{ infoblox_validate_certs | default(false) }}"
+    body_format: json
+    return_content: yes
+    status_code: [200, 404]
+  register: existing_mac_check
+  delegate_to: localhost
+  no_log: true
+
+- name: Add MAC address to Infoblox DHCP filter
+  uri:
+    url: "{{ infoblox_api_url }}/dhcpmember"
+    method: POST
+    user: "{{ infoblox_username }}"
+    password: "{{ infoblox_password }}"
+    force_basic_auth: yes
+    validate_certs: "{{ infoblox_validate_certs | default(false) }}"
+    body_format: json
+    body:
+      mac: "{{ formatted_mac }}"
+      name: "{{ vm_name }}-pxe"
+      comment: "PXE boot for {{ vm_name }} - OS: {{ target_os_version }}"
+      extensible_attributes:
+        OSVersion: "{{ target_os_version }}"
+        FilterName: "{{ dhcp_filter_name }}"
+    status_code: [200, 201, 400]
+  register: add_mac_result
+  delegate_to: localhost
+  no_log: true
+  failed_when: add_mac_result.status not in [200, 201]
+
+- name: Log MAC address addition
+  debug:
+    msg: "MAC address {{ formatted_mac }} added to Infoblox DHCP filter '{{ dhcp_filter_name }}' for VM '{{ vm_name }}'"
+  when: add_mac_result.status in [200, 201]
+
+- name: Handle MAC address already exists
+  debug:
+    msg: "MAC address {{ formatted_mac }} already exists in Infoblox. Skipping addition."
+  when: add_mac_result.status == 400 and 'already exists' in (add_mac_result.json.msg | default(''))

@@ -1,0 +1,37 @@
+---
+# precheck.yml - Input validation and pre-checks
+# Validates required inputs: hostname, target OS version, etc.
+
+- name: Validate required variables
+  fail:
+    msg: "{{ item }} is required but not defined"
+  when: item | default('') == ''
+  loop:
+    - hostname
+    - target_os_version
+    - idrac_username
+    - idrac_password
+    - infoblox_hostname
+    - infoblox_username
+    - infoblox_password
+
+- name: Validate hostname format
+  fail:
+    msg: "Hostname '{{ hostname }}' contains invalid characters"
+  when: hostname | regex_search('[^a-zA-Z0-9._-]')
+
+- name: Validate target OS version format
+  fail:
+    msg: "Target OS version '{{ target_os_version }}' format is invalid. Expected format: <os>-<version> (e.g., rhel-8, ubuntu-20.04)"
+  when: target_os_version | regex_search('^[a-zA-Z0-9._-]+-[0-9.]+$') == None
+
+- name: Set default values
+  set_fact:
+    backup_dir: "{{ backup_dir | default('/d/d1') }}"
+    oob_domain: "{{ oob_domain | default('oob.linux.local') }}"
+    idrac_validate_certs: "{{ idrac_validate_certs | default(false) }}"
+    infoblox_validate_certs: "{{ infoblox_validate_certs | default(false) }}"
+
+- name: Log pre-check completion
+  debug:
+    msg: "Pre-check completed successfully. Hostname: {{ hostname }}, Target OS: {{ target_os_version }}"

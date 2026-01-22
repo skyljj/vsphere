@@ -1,0 +1,32 @@
+---
+# defaults/main.yml - Default variables for VM reimage role
+
+# vCenter connection settings
+vcenter_hostname: ""
+vcenter_username: ""
+vcenter_password: ""
+validate_certs: false
+
+# VM settings
+vm_name: ""
+target_os_version: ""
+
+# PXE network settings
+pxe_vlan_name: ""  # PXE VLAN name/network name in vSphere
+pxe_adapter_type: "vmxnet3"
+pxe_mac_address: ""  # Optional: if not provided, will be auto-generated
+
+# Infoblox settings
+infoblox_hostname: ""
+infoblox_username: ""
+infoblox_password: ""
+infoblox_validate_certs: false
+
+# OS version to DHCP filter mapping (can be overridden in vars)
+os_version_mapping:
+  "rhel-8": "rhel8-pxe-filter"
+  "rhel-9": "rhel9-pxe-filter"
+  "ubuntu-20.04": "ubuntu2004-pxe-filter"
+  "ubuntu-22.04": "ubuntu2204-pxe-filter"
+  "windows-2022": "windows2022-pxe-filter"
+  "windows-2019": "windows2019-pxe-filter"

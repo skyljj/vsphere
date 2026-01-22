@@ -1,0 +1,30 @@
+---
+# example_playbook.yml - Example playbook for using vm_reimage role
+# This is an example of how to use the vm_reimage role
+
+- name: Reimage VM with new OS
+  hosts: localhost
+  gather_facts: false
+  vars:
+    # vCenter connection settings
+    vcenter_hostname: "{{ lookup('env', 'VCENTER_HOSTNAME') | default('vcenter.example.com') }}"
+    vcenter_username: "{{ lookup('env', 'VCENTER_USERNAME') | default('administrator@vsphere.local') }}"
+    vcenter_password: "{{ lookup('env', 'VCENTER_PASSWORD') }}"
+    validate_certs: "{{ lookup('env', 'VCENTER_VALIDATE_CERTS') | default('false') | bool }}"
+    
+    # VM settings
+    vm_name: "{{ lookup('env', 'VM_NAME') | default('test-vm-01') }}"
+    target_os_version: "{{ lookup('env', 'TARGET_OS_VERSION') | default('rhel-8') }}"
+    
+    # PXE network settings
+    pxe_vlan_name: "{{ lookup('env', 'PXE_VLAN_NAME') | default('PXE-VLAN') }}"
+    pxe_adapter_type: "vmxnet3"
+    
+    # Infoblox settings
+    infoblox_hostname: "{{ lookup('env', 'INFOBLOX_HOSTNAME') | default('infoblox.example.com') }}"
+    infoblox_username: "{{ lookup('env', 'INFOBLOX_USERNAME') | default('admin') }}"
+    infoblox_password: "{{ lookup('env', 'INFOBLOX_PASSWORD') }}"
+    infoblox_validate_certs: false
+  
+  roles:
+    - vm_reimage

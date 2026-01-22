@@ -1,0 +1,30 @@
+---
+# defaults/main.yml - Default variables for BM reimage role
+
+# Host settings
+hostname: ""
+target_os_version: ""
+
+# iDRAC settings
+idrac_username: ""
+idrac_password: ""
+idrac_validate_certs: false
+oob_domain: "oob.linux.local"
+
+# Backup settings
+backup_dir: "/d/d1"
+
+# Infoblox settings
+infoblox_hostname: ""
+infoblox_username: ""
+infoblox_password: ""
+infoblox_validate_certs: false
+
+# OS version to DHCP filter mapping (can be overridden in vars)
+os_version_mapping:
+  "rhel-8": "rhel8-pxe-filter"
+  "rhel-9": "rhel9-pxe-filter"
+  "ubuntu-20.04": "ubuntu2004-pxe-filter"
+  "ubuntu-22.04": "ubuntu2204-pxe-filter"
+  "windows-2022": "windows2022-pxe-filter"
+  "windows-2019": "windows2019-pxe-filter"

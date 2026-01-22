@@ -1,0 +1,29 @@
+---
+# example_playbook.yml - Example playbook for using bm_reimage role
+# This is an example of how to use the bm_reimage role
+
+- name: Reimage Bare Metal Server with new OS
+  hosts: bm-server
+  gather_facts: true
+  vars:
+    # Host settings
+    hostname: "{{ lookup('env', 'HOSTNAME') | default('server01') }}"
+    target_os_version: "{{ lookup('env', 'TARGET_OS_VERSION') | default('rhel-8') }}"
+    
+    # iDRAC settings
+    idrac_username: "{{ lookup('env', 'IDRAC_USERNAME') | default('root') }}"
+    idrac_password: "{{ lookup('env', 'IDRAC_PASSWORD') }}"
+    idrac_validate_certs: false
+    oob_domain: "oob.linux.local"
+    
+    # Backup settings
+    backup_dir: "/d/d1"
+    
+    # Infoblox settings
+    infoblox_hostname: "{{ lookup('env', 'INFOBLOX_HOSTNAME') | default('infoblox.example.com') }}"
+    infoblox_username: "{{ lookup('env', 'INFOBLOX_USERNAME') | default('admin') }}"
+    infoblox_password: "{{ lookup('env', 'INFOBLOX_PASSWORD') }}"
+    infoblox_validate_certs: false
+  
+  roles:
+    - bm_reimage

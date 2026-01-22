@@ -1,0 +1,81 @@
+---
+# main.yml - Main playbook for VM OS reimage
+# This playbook orchestrates the VM reimage process:
+# 1. Pre-check inputs
+# 2. Add new network adapter with PXE VLAN
+# 3. Configure VM to boot from PXE NIC
+# 4. Add MAC address to Infoblox DHCP filter
+# 5. Reboot VM
+
+- name: Pre-check inputs
+  include_tasks: precheck.yml
+
+- name: Get VM information
+  community.vmware.vmware_guest_info:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+  register: vm_info
+  delegate_to: localhost
+
+- name: Fail if VM not found
+  fail:
+    msg: "VM '{{ vm_name }}' not found in vCenter"
+  when: vm_info.instance is not defined
+
+- name: Check VM power state
+  set_fact:
+    vm_power_state: "{{ vm_info.instance.power_state }}"
+
+- name: Power off VM if running
+  community.vmware.vmware_guest_powerstate:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: powered-off
+  delegate_to: localhost
+  when: vm_power_state == "powered-on"
+  register: power_off_result
+
+- name: Wait for VM to power off
+  community.vmware.vmware_guest_powerstate:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: powered-off
+  delegate_to: localhost
+  when: vm_power_state == "powered-on"
+  register: vm_power_state_check
+  until: vm_power_state_check.instance.power_state == "powered-off"
+  retries: 30
+  delay: 5
+
+- name: Add new network adapter with PXE VLAN
+  include_tasks: add_pxe_adapter.yml
+
+- name: Configure VM to boot from PXE NIC
+  include_tasks: configure_pxe_boot.yml
+
+- name: Add MAC address to Infoblox DHCP filter
+  include_tasks: infox.yml
+
+- name: Reboot VM from PXE
+  community.vmware.vmware_guest_powerstate:
+    hostname: "{{ vcenter_hostname }}"
+    username: "{{ vcenter_username }}"
+    password: "{{ vcenter_password }}"
+    validate_certs: "{{ validate_certs | default(false) }}"
+    name: "{{ vm_name }}"
+    state: powered-on
+  delegate_to: localhost
+  register: reboot_result
+
+- name: Log reimage completion
+  debug:
+    msg: "VM '{{ vm_name }}' reimage process initiated. VM is rebooting from PXE."

@@ -1,0 +1,26 @@
+---
+# reboot_bm.yml - Reboot bare metal server via iDRAC
+
+- name: Fail if iDRAC token is not set
+  fail:
+    msg: "iDRAC token is not set. Make sure get_idrac_info.yml ran successfully."
+  when: idrac_token is not defined
+
+- name: Reboot bare metal server via iDRAC
+  uri:
+    url: "{{ idrac_api_url }}/Systems/System.Embedded.1/Actions/ComputerSystem.Reset"
+    method: POST
+    headers:
+      X-Auth-Token: "{{ idrac_token }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      ResetType: "GracefulRestart"
+    validate_certs: "{{ idrac_validate_certs }}"
+    status_code: [200, 202, 204]
+  register: reboot_result
+  delegate_to: localhost
+
+- name: Log reboot initiation
+  debug:
+    msg: "Reboot command sent to bare metal server via iDRAC. Server will boot from PXE."
