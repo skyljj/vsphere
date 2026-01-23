@@ -10,49 +10,37 @@
 - name: Pre-check inputs
   include_tasks: precheck.yml
 
-- name: Get VM information
-  community.vmware.vmware_guest_info:
-    hostname: "{{ vcenter_hostname }}"
-    username: "{{ vcenter_username }}"
-    password: "{{ vcenter_password }}"
-    validate_certs: "{{ validate_certs | default(false) }}"
-    name: "{{ vm_name }}"
+
+- name: Get datacenter name for VM '{{ vm_name }}'
+  community.vmware.vmware_vm_info:
+    vm_name: "{{ vm_name }}"
   register: vm_info
-  delegate_to: localhost
 
 - name: Fail if VM not found
   fail:
     msg: "VM '{{ vm_name }}' not found in vCenter"
-  when: vm_info.instance is not defined
+  when: vm_info.virtual_machines is not defined
 
 - name: Check VM power state
   set_fact:
-    vm_power_state: "{{ vm_info.instance.power_state }}"
+    vm_power_state: "{{ vm_info.virtual_machines[0].power_state | lower }}"
 
 - name: Power off VM if running
   community.vmware.vmware_guest_powerstate:
-    hostname: "{{ vcenter_hostname }}"
-    username: "{{ vcenter_username }}"
-    password: "{{ vcenter_password }}"
-    validate_certs: "{{ validate_certs | default(false) }}"
-    name: "{{ vm_name }}"
-    state: powered-off
+    vm_name: "{{ vm_name }}"
+    power_state: "powered-off"
   delegate_to: localhost
-  when: vm_power_state == "powered-on"
+  when: vm_power_state == "poweredon"
   register: power_off_result
 
 - name: Wait for VM to power off
   community.vmware.vmware_guest_powerstate:
-    hostname: "{{ vcenter_hostname }}"
-    username: "{{ vcenter_username }}"
-    password: "{{ vcenter_password }}"
-    validate_certs: "{{ validate_certs | default(false) }}"
-    name: "{{ vm_name }}"
-    state: powered-off
+    vm_name: "{{ vm_name }}"
+    power_state: "powered-off"
   delegate_to: localhost
-  when: vm_power_state == "powered-on"
-  register: vm_power_state_check
-  until: vm_power_state_check.instance.power_state == "powered-off"
+  when: vm_power_state == "poweredon"
+  register: power_off_result
+  until: power_off_result.virtual_machines[0].power_state == "poweredoff"
   retries: 30
   delay: 5
 
@@ -67,14 +55,10 @@
 
 - name: Reboot VM from PXE
   community.vmware.vmware_guest_powerstate:
-    hostname: "{{ vcenter_hostname }}"
-    username: "{{ vcenter_username }}"
-    password: "{{ vcenter_password }}"
-    validate_certs: "{{ validate_certs | default(false) }}"
-    name: "{{ vm_name }}"
-    state: powered-on
+    vm_name: "{{ vm_name }}"
+    power_state: "powered-on"
   delegate_to: localhost
-  register: reboot_result
+  register: power_on_result
 
 - name: Log reimage completion
   debug:
